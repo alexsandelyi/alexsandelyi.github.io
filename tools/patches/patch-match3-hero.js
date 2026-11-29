@@ -10,7 +10,7 @@ const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, '일빵-런처-확정안.html');
 const OUT = path.join(ROOT, 'index.html');
 const GAME_URL = 'games/match3/';
-const ASSET = 'games/match3/menu/start_bg_match3.webp';
+const ASSET = 'games/match3/menu/hero_match3.webp';
 const CLASS = 'ilb-hero-media-match3';
 const MARK = '/* ilb-match3-hero */';
 const MEDIA_CLASS = `className: "ilb-hero-media " + (g.url === '${GAME_URL}' ? '${CLASS}' : ''),`;

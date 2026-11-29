@@ -102,7 +102,7 @@ Copy-Item -LiteralPath '.\일빵-런처-확정안.html' -Destination '.\index.ht
 - `index.html`은 이미지까지 완전히 자립형인 파일이 아니다.
 - `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
   `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`,
-  `games/match3/menu/start_bg_match3.webp`를 `index.html`과 함께 배포한다.
+  `games/match3/menu/start_bg_match3.webp`, `games/match3/menu/hero_match3.webp`(런처 카드용, 배경+로고 합성)를 `index.html`과 함께 배포한다.
 - 이미지 글자는 실제 텍스트 폰트가 아니라 이미지 생성 자산이다.
   클릭 대상의 접근 가능한 이름과 키보드 동작은 계속 유지한다.
 - 본문·제목은 Google Fonts(`Noto Sans KR`, `Gowun Dodum`)와 다음 시스템
@@ -179,7 +179,7 @@ python -m http.server 8899
 
 - 검증이 끝나면 시작한 로컬 서버 프로세스를 종료한다.
 - 데스크톱, 태블릿과 모바일 크기에서 레이아웃을 확인한다.
-- 사용 중인 이미지 자산(`assets/clickable-v2/game.webp`, `play.webp`, `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`, `games/match3/menu/start_bg_match3.webp`)의 로딩 실패가 없는지 확인한다.
+- 사용 중인 이미지 자산(`assets/clickable-v2/game.webp`, `play.webp`, `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`, `games/match3/menu/start_bg_match3.webp`, `hero_match3.webp`)의 로딩 실패가 없는지 확인한다.
 - 게임 자동 검증은 백그라운드 `requestAnimationFrame`에 의존하지 말고
   `step(1/60)`을 직접 반복한다.
 - 배포 후에는 라이브 URL의 `/`, `/app-ads.txt`,

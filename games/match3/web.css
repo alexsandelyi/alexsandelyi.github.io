@@ -3,7 +3,7 @@
 #app{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at top,#4e7440,#153927 80%)}
 #menu{position:relative;min-height:100vh;min-height:100dvh;max-width:680px;margin:auto;padding:64px 24px 28px;background:linear-gradient(#faffdf18,#faffdf55),url("menu/start_bg_match3.webp") center/cover}
 .home{position:absolute;top:18px;left:20px;color:#fff7db;text-decoration:none;font-weight:700;background:#163e2ccf;padding:10px 16px;border-radius:24px}
-.menu-content{max-width:430px;margin:0 auto;text-align:center}h1{margin:12px -10px 0}h1 img{width:100%;height:auto;filter:drop-shadow(0 4px 3px #173f2c55)}
+.menu-content{max-width:430px;margin:0 auto;text-align:center}h1{margin:12px -10px 0}h1 img{width:100%;height:auto;filter:drop-shadow(0 4px 6px #0008)}
 .intro{font-size:18px;line-height:1.6;font-weight:800;color:#193d27;text-shadow:0 1px 5px #fff,0 1px 12px #fff;margin:14px 0 22px}
 .stage-panel{background:#fff9e9f2;border:2px solid #e6c888;border-radius:24px;padding:20px 16px 12px;box-shadow:0 7px 0 #8e662326,0 14px 40px #123e2825}
 h2{font-size:17px;margin:0 0 16px}#stages{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}#stages button{border:2px solid #d9c99c;border-radius:16px;background:#fffdf5;padding:10px 4px;color:#25452b;min-height:72px;font-weight:700}#stages button span{display:block;font-size:12px;margin-top:5px;font-weight:400}#stages button[aria-pressed="true"]{border-color:#448441;background:#e4f0cb;box-shadow:0 0 0 2px #44844122}#stages button:disabled{color:#7f806d;background:#efecdf}#stage-description{min-height:20px;font-size:13px;margin:14px 0 0}

@@ -62,6 +62,7 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 | `일빵-런처-확정안.html` | 작업 원본. git 추적 제외 |
 | `assets/clickable-v2/` (2개: `game.webp`, `play.webp`) | `index.html` 이 상대경로로 참조 — 함께 배포해야 한다 |
 | `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp` | `index.html` 이 참조하는 축구 카드·한지 배경 WebP |
+| games/match3/menu/hero_match3.webp | 런처 매치 3 카드용 (배경+로고 합성). soccer.webp 도 로고 합성본 — 원본은 git 이력 |
 | `app-ads.txt` | AdMob 인증. **도메인 루트에 있어야 하므로 지우면 안 된다.** 도메인을 바꾸면 AdMob 콘솔의 개발자 사이트 주소도 함께 바꿔야 인증이 유지된다 |
 | `CNAME` | 커스텀 도메인 `ilbbang.com`. **지우면 도메인이 조용히 풀린다** |
 | `games/match3/` | 과일 친구 매치 3 게임 |
