@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일빵 — 소개</title>
+<style>
+  :root{
+    --paper:#f7f3ea; --ink:#2b2721; --dim:#7d7466; --accent:#8c3b1e;
+    --edge:rgba(60,44,32,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:clamp(28px,7vw,90px) clamp(18px,5vw,60px);
+    background:
+      radial-gradient(70% 55% at 50% 0%, rgba(140,59,30,.07), transparent 70%),
+      linear-gradient(180deg,#efe9dc 0%,var(--paper) 40%,#e6dfd1 100%);
+    color:var(--ink);
+    font-family:"Nanum Myeongjo","Apple SD Gothic Neo","Noto Serif KR",Georgia,serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(60,44,32,.028) 0 1px, transparent 1px 4px),
+      repeating-linear-gradient(90deg, rgba(60,44,32,.022) 0 1px, transparent 1px 5px);
+  }
+  .frame{position:relative;z-index:1;max-width:44rem;margin:0 auto;text-align:center;}
+  .folio{
+    display:inline-block;font-size:.66rem;letter-spacing:.3em;color:var(--dim);
+    border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);
+    padding:.6em .6em .6em .9em; margin-bottom:1.7rem;
+  }
+  .folio::after{content:"01"; float:right; font-variant-numeric:tabular-nums; letter-spacing:.1em;}
+  .peak{
+    width:54px;height:34px;margin:0 auto 1.5rem;display:block;
+  }
+  h1{
+    font-size:clamp(2rem,6.4vw,3.1rem);font-weight:600;letter-spacing:-.01em;line-height:1.2;
+  }
+  .byline{font-size:.78rem;color:var(--dim);letter-spacing:.08em;margin-top:1rem;}
+  .rule{width:3.6rem;height:1px;margin:1.7rem auto;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.85;}
+  p.body{font-size:clamp(1.02rem,2.3vw,1.16rem);line-height:2.1;color:#3a342c;margin-bottom:1.1em;}
+  p.body .lr{margin:0;}
+  p.body .gap{margin:1.5em 0;}
+  p.body em{font-style:italic;color:var(--accent);}
+  .colophon{
+    margin-top:2.2rem;padding-top:1.3rem;border-top:1px solid var(--edge);
+    font-size:.78rem;color:var(--dim);letter-spacing:.04em;line-height:1.9;
+  }
+  .colophon b{color:var(--ink);letter-spacing:.16em;}
+</style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <main class="frame">
+    <span class="folio">작은 산 하나, 각자의 방</span>
+
+    <svg class="peak" viewBox="0 0 60 36" aria-hidden="true">
+      <path d="M2 30 L19 8 L30 22 L37 11 L58 30"
+            fill="none" stroke="#8c3b1e" stroke-width="1.4"
+            stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
+    </svg>
+
+    <h1>일빵</h1>
+    <p class="byline">남의 속도가 아니라, 나의 속도로</p>
+    <div class="rule"></div>
+
+    <p class="body">
+      각자의 방에 <em>작은 산 하나</em>.<br>
+      문이 닫히면 세계는 조금 멀어지고,
+      남는 것은 <em>나의 취향, 나의 리듬, 오늘의 나</em>.
+    </p>
+
+    <p class="body gap">
+      게임으로 세계를 탐험하고,<br>
+      음악으로 마음을 건너고,<br>
+      메시지로 조용히 누군가를 부른다.
+    </p>
+
+    <p class="body">
+      일빵은 그 산 위에서 스스로를 극복해가는 이들의 <em>모음집</em>.
+    </p>
+
+    <p class="body lr" style="margin-bottom:0;">
+      남의 속도가 아니라 나의 속도로 — <em>오늘도 혼자 방에서 해낸다</em>.
+    </p>
+
+    <div class="colophon">
+      <b>일빵</b> — 각자의 방에서, 각자의 산<br>
+      게임 · 음악 · 메시지, 그리고 오늘의 나
+    </div>
+  </main>
+</body>
+</html>
