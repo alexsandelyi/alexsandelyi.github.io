@@ -51,12 +51,13 @@
 | `CNAME` | 커스텀 도메인 `ilbbang.com`. 삭제하면 도메인이 해제된다 |
 | `games/match3/` | 과일 친구 매치 3 게임 (WebP 자산 포함) |
 | `games/soccer/` | 의존성 없는 Canvas 2D 축구 게임 |
+| `games/jigsaw/` | 의존성 없는 HTML5 Canvas 2D 50가지 견종 직소 퍼즐 게임 (`menu/hero_jigsaw.webp` 포함) |
 | `games/soccer/js/` | 게임 코드 12개. 클래식 `<script src>` 순서 로드. 파일당 500줄 이하 |
 | `games/soccer/assets/players.png` | 선수 스프라이트 시트 271칸(기존 포즈 15칸 + 이동 8방향×2프레임 + 액션 10종×8방향×3프레임). `tools/sprite-gen.py` 산출물. 손으로 고치지 않음 |
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js` 등). 번들이 재생성되면 여기서 복구한다 |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js` 등). 번들이 재생성되면 여기서 복구한다 |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. Git 추적 제외 |
 | `.nojekyll` | GitHub Pages에 필요. 삭제 금지 |
 
@@ -102,7 +103,8 @@ Copy-Item -LiteralPath '.\일빵-런처-확정안.html' -Destination '.\index.ht
 - `index.html`은 이미지까지 완전히 자립형인 파일이 아니다.
 - `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
   `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`,
-  `games/match3/menu/start_bg_match3.webp`, `games/match3/menu/hero_match3.webp`(런처 카드용, 배경+로고 합성)를 `index.html`과 함께 배포한다.
+  `games/match3/menu/start_bg_match3.webp`, `games/match3/menu/hero_match3.webp`(런처 카드용, 배경+로고 합성),
+  `games/jigsaw/menu/hero_jigsaw.webp`(직소 퍼즐 런처 카드용, 배경+영문 로고 합성)를 `index.html`과 함께 배포한다.
 - 이미지 글자는 실제 텍스트 폰트가 아니라 이미지 생성 자산이다.
   클릭 대상의 접근 가능한 이름과 키보드 동작은 계속 유지한다.
 - 본문·제목은 Google Fonts(`Noto Sans KR`, `Gowun Dodum`)와 다음 시스템
