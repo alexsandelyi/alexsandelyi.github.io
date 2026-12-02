@@ -334,6 +334,46 @@
   bgBuf.height = 150;
   const bgCtx = bgBuf.getContext('2d');
 
+  // Pre-rendered soft radial glow sprite for excited particles (avoids hard-edged circles)
+  const glowSprite = document.createElement('canvas');
+  glowSprite.width = 64;
+  glowSprite.height = 64;
+  const glowCtx = glowSprite.getContext('2d');
+  const glowGrad = glowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glowGrad.addColorStop(0.0, 'rgba(240, 249, 255, 0.90)');
+  glowGrad.addColorStop(0.16, 'rgba(186, 230, 253, 0.48)');
+  glowGrad.addColorStop(0.40, 'rgba(125, 211, 252, 0.16)');
+  glowGrad.addColorStop(0.70, 'rgba(56, 189, 248, 0.035)');
+  glowGrad.addColorStop(1.0, 'rgba(56, 189, 248, 0)');
+  glowCtx.fillStyle = glowGrad;
+  glowCtx.fillRect(0, 0, 64, 64);
+
+  function drawStarGlint(x, y, len, alpha) {
+    if (alpha <= 0.01 || len <= 1) return;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 1.1;
+
+    const hGrad = ctx.createLinearGradient(x - len, y, x + len, y);
+    hGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
+    hGrad.addColorStop(0.5, `rgba(240, 249, 255, ${alpha.toFixed(3)})`);
+    hGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    ctx.strokeStyle = hGrad;
+    ctx.beginPath();
+    ctx.moveTo(x - len, y);
+    ctx.lineTo(x + len, y);
+    ctx.stroke();
+
+    const vGrad = ctx.createLinearGradient(x, y - len, x, y + len);
+    vGrad.addColorStop(0, 'rgba(186, 230, 253, 0)');
+    vGrad.addColorStop(0.5, `rgba(240, 249, 255, ${alpha.toFixed(3)})`);
+    vGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    ctx.strokeStyle = vGrad;
+    ctx.beginPath();
+    ctx.moveTo(x, y - len);
+    ctx.lineTo(x, y + len);
+    ctx.stroke();
+  }
+
   function drawSoftEllipse(g, cx, cy, rx, ry, rot, c0, c1) {
     g.save();
     g.translate(cx, cy);
@@ -476,19 +516,34 @@
       ctx.restore();
     }
 
-    // 5. Floating luminous particles
+    // 5. Floating luminous particles (soft radial glow + subtle starlight glint + crisp core)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      if (p.excite <= 0.02) continue;
+      const twinkle = 0.65 + 0.35 * Math.sin(simTime * p.twinkleSpeed + p.phase);
+      const radius = p.r * (1 + p.excite * 0.45);
+      const glowR = radius * (3.6 + p.excite * 2.4);
+      ctx.globalAlpha = clamp(p.excite * 0.72 * twinkle, 0, 0.85);
+      ctx.drawImage(glowSprite, p.x - glowR, p.y - glowR, glowR * 2, glowR * 2);
+      if (p.excite > 0.18) {
+        ctx.globalAlpha = 1;
+        drawStarGlint(
+          p.x,
+          p.y,
+          radius * (2.2 + p.excite * 3.8),
+          clamp((p.excite - 0.18) * 0.62 * twinkle, 0, 0.52)
+        );
+      }
+    }
+    ctx.restore();
+
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const twinkle = 0.65 + 0.35 * Math.sin(simTime * p.twinkleSpeed + p.phase);
       const alpha = clamp((0.28 + p.depth * 0.34) * twinkle + p.excite * 0.48, 0.12, 0.98);
       const radius = p.r * (1 + p.excite * 0.45);
-
-      if (p.excite > 0.15) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, radius * 2.8, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(125, 211, 252, ${(p.excite * 0.24).toFixed(3)})`;
-        ctx.fill();
-      }
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
