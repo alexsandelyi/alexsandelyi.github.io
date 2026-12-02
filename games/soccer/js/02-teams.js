@@ -274,7 +274,7 @@ function startMatch(m) {
 }
 
 function setConfigVisible(show) {
-  for (const id of ['levelRow','lengthRow','teamSetup','tacticsPanel','quickRow'])
+  for (const id of ['levelRow','quickRow'])
     document.getElementById(id).hidden = !show;
   document.getElementById('modeRow').hidden = false;
   document.getElementById('pkRow').hidden = true;

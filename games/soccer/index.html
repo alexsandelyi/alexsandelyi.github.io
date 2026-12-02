@@ -70,32 +70,16 @@
   button.ghost { background:transparent; color:var(--text-body); border-color:var(--border-subtle); }
   button:active { transform:translateY(1px); }
   #levelRow button { padding:8px 16px; font-size:14px; }
-  #levelRow button.sel, #lengthRow button.sel {
+  #levelRow button.sel {
     background:var(--bg-raised); color:var(--gold); border-color:var(--gold);
   }
-  #lengthRow button { padding:7px 13px; font-size:13px; }
   .best { font-size:12.5px; color:var(--gold); }
-  .teamSetup {
-    display:grid; grid-template-columns:auto minmax(120px,1fr); gap:7px 9px;
-    align-items:center; width:min(390px,100%); font-size:12px; text-align:left;
-  }
-  select, input[type="range"] {
-    width:100%; font:inherit; color:var(--text-body); background:var(--bg-raised);
-    border:1px solid var(--border-subtle); border-radius:7px; padding:7px;
-  }
-  .rating { grid-column:1/-1; color:var(--gold); text-align:center; min-height:18px; }
   .modeInfo {
     width:min(430px,100%); color:var(--text-body); font-size:13px;
     line-height:1.65; white-space:pre-line;
   }
   .pkRow button { min-width:84px; }
   [hidden] { display:none !important; }
-  details.tactics {
-    width:min(390px,100%); border:1px solid var(--border-subtle);
-    border-radius:9px; padding:7px 10px; color:var(--text-muted); font-size:12px;
-  }
-  details.tactics summary { cursor:pointer; text-align:center; }
-  .tacticGrid { display:grid; grid-template-columns:auto 1fr; gap:7px; margin-top:9px; }
 
   /* 모바일 조작 */
   #touch { position:absolute; inset:0; display:none; }
@@ -140,7 +124,7 @@
     <span class="score"><span id="sHome">0</span> : <span id="sAway">0</span></span>
     <span class="team away" id="nameAway">AI</span>
   </div>
-  <div class="clock" id="clock">3:00</div>
+  <div class="clock" id="clock">1H 10:00</div>
   <button class="mute" id="btnMute" type="button">소리</button>
 </header>
 
@@ -162,27 +146,6 @@
       <button class="lvl ghost" data-lvl="1">보통</button>
       <button class="lvl ghost" data-lvl="2">어려움</button>
     </div>
-    <div class="btnrow" id="lengthRow">
-      <button class="len ghost" data-sec="360">6분</button>
-      <button class="len ghost" data-sec="600">10분</button>
-      <button class="len ghost" data-sec="1200">20분</button>
-    </div>
-    <div class="teamSetup" id="teamSetup">
-      <label for="homeTeam">우리 팀</label><select id="homeTeam"></select>
-      <label for="awayTeam">상대 팀</label><select id="awayTeam"></select>
-      <label for="formationPick">포메이션</label><select id="formationPick"></select>
-      <div class="rating" id="teamRating"></div>
-    </div>
-    <details class="tactics" id="tacticsPanel">
-      <summary>우리 팀 전술</summary>
-      <div class="tacticGrid">
-        <label for="lineTactic">수비선</label><input id="lineTactic" type="range" min="45" max="70">
-        <label for="pressTactic">압박</label><input id="pressTactic" type="range" min="25" max="55">
-        <label for="widthTactic">폭</label><input id="widthTactic" type="range" min="20" max="45">
-        <label for="chaserTactic">추격</label>
-        <select id="chaserTactic"><option value="1">1명</option><option value="2">2명</option></select>
-      </div>
-    </details>
     <div class="btnrow" id="quickRow">
       <button id="btn1p">AI와 대전</button>
       <button id="btnHome" class="ghost" hidden>처음으로</button>
@@ -206,17 +169,17 @@
 
 <!-- 코드는 js/ 로 나눠져 있다. 클래식 <script> 라 전역 스코프를 공유하므로
      로드 순서가 곧 의존 순서다. 순서를 바꾸면 const 가 TDZ 로 터진다. -->
-<script src="js/01-core.js?v=8fb5e99d"></script>
-<script src="js/02-teams.js?v=8fb5e99d"></script>
-<script src="js/03-competition.js?v=8fb5e99d"></script>
-<script src="js/04-physics.js?v=8fb5e99d"></script>
-<script src="js/05-ball.js?v=8fb5e99d"></script>
-<script src="js/06-contact.js?v=8fb5e99d"></script>
-<script src="js/07-ai.js?v=8fb5e99d"></script>
-<script src="js/08-loop.js?v=8fb5e99d"></script>
-<script src="js/09-sprites.js?v=8fb5e99d"></script>
-<script src="js/10-draw.js?v=8fb5e99d"></script>
-<script src="js/11-hud.js?v=8fb5e99d"></script>
-<script src="js/12-practice.js?v=8fb5e99d"></script>
+<script src="js/01-core.js?v=f3e3b2fe"></script>
+<script src="js/02-teams.js?v=f3e3b2fe"></script>
+<script src="js/03-competition.js?v=f3e3b2fe"></script>
+<script src="js/04-physics.js?v=f3e3b2fe"></script>
+<script src="js/05-ball.js?v=f3e3b2fe"></script>
+<script src="js/06-contact.js?v=f3e3b2fe"></script>
+<script src="js/07-ai.js?v=f3e3b2fe"></script>
+<script src="js/08-loop.js?v=f3e3b2fe"></script>
+<script src="js/09-sprites.js?v=f3e3b2fe"></script>
+<script src="js/10-draw.js?v=f3e3b2fe"></script>
+<script src="js/11-hud.js?v=f3e3b2fe"></script>
+<script src="js/12-practice.js?v=f3e3b2fe"></script>
 </body>
 </html>

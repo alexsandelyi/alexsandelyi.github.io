@@ -38,7 +38,7 @@ const CAMERA_ELEVATION = 40 * Math.PI / 180;
 const CAMERA_DEPTH_SCALE = Math.sin(CAMERA_ELEVATION);
 const CAMERA_PERSPECTIVE = 0.14;
 
-let MATCH_SEC = 600;
+let MATCH_SEC = 1200;
 const GOAL_PAUSE = 1.6;
 
 const C = {

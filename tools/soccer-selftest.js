@@ -122,7 +122,7 @@ const SELF_TEST = `
       var migrated = loadSaveData();
       var storageMigrated = migrated.version === 2 &&
         migrated.records[1].w === 7 && migrated.records[1].bestGd === 4 &&
-        migrated.settings.matchSec === 360;
+        migrated.settings.matchSec === 1200;
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         version:2, settings:{matchSec:180}, records:{}
       }));
@@ -131,8 +131,8 @@ const SELF_TEST = `
         version:2, settings:{matchSec:1200}, records:{}
       }));
       var keptV2 = loadSaveData();
-      var matchLengthMigration = migratedV2.settings.matchSec === 360 &&
-        keptV2.settings.matchSec === 1200 && normalizeMatchSec(null) === 600;
+      var matchLengthMigration = migratedV2.settings.matchSec === 1200 &&
+        keptV2.settings.matchSec === 1200 && normalizeMatchSec(null) === 1200;
 
       startMatch('1p');
       var runner = teams[0][1];

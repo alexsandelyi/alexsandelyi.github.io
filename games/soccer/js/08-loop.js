@@ -153,7 +153,6 @@ function endMatch() {
   const home = document.getElementById('btnHome');
   home.hidden = false; home.textContent = '처음으로';
   document.getElementById('levelRow').style.display = mode === '1p' ? '' : 'none';
-  document.getElementById('lengthRow').style.display = '';
   document.getElementById('modeInfo').textContent = summary;
   ov.classList.remove('hidden');
   showBest();
