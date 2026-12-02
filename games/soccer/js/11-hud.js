@@ -198,14 +198,6 @@ function showTitle() {
   document.getElementById('btnHome').hidden = true;
   setConfigVisible(true);
   document.getElementById('modeInfo').textContent = '';
-  resetModeButtons();
-  document.getElementById('btnCancelCompetition').textContent = '진행 포기';
-  if (competition) {
-    const id = competition.type === 'tournament' ? 'btnTournament' :
-      competition.type === 'league' ? 'btnLeague' : 'btnSeason';
-    setModeButtons(id, competition.type === 'tournament' ? '토너먼트 이어하기' :
-      competition.type === 'league' ? '리그 이어하기' : '시즌 이어하기');
-  }
   ov.classList.remove('hidden');
   showBest();
 }
@@ -217,35 +209,6 @@ document.getElementById('btnHome').addEventListener('click', showTitle);
 // 화살표로 감싸 호출 시점에 찾는다 — startPractice 는 12-practice.js 에 있어
 // 이 파일이 로드될 때는 아직 없다 (클래식 스크립트는 파일 단위 호이스팅).
 document.getElementById('btnPractice').addEventListener('click', () => startPractice());
-document.getElementById('btnTournament').addEventListener('click', () => {
-  if (!competition) startTournament();
-  else if (competition.shootout) {
-    shootout = competition.shootout; showShootoutScreen();
-  } else startTournamentMatch();
-});
-document.getElementById('btnLeague').addEventListener('click', () => {
-  if (!competition) startLeague('league'); else startLeagueMatch();
-});
-document.getElementById('btnSeason').addEventListener('click', () => {
-  if (!competition) { startLeague('season'); return; }
-  if (competition.shootout) {
-    shootout = competition.shootout; showShootoutScreen(); return;
-  }
-  if (competition.phase === 'league') startLeagueMatch();
-  else if (competition.phase === 'cup') startCupMatch();
-  else {
-    competition = createLeague(competition.userTeam, 'season',
-      competition.seasonNo + 1, competition.trophies);
-    saveGame(); showLeagueReady();
-  }
-});
-document.getElementById('btnCancelCompetition').addEventListener('click', () => {
-  competition = null; shootout = null; saveGame();
-  document.getElementById('btnCancelCompetition').textContent = '진행 포기';
-  showTitle();
-});
-for (const b of document.querySelectorAll('[data-pk]'))
-  b.addEventListener('click', () => takePenaltyRound(+b.dataset.pk));
 const muteEl = document.getElementById('btnMute');
 if (muteEl) muteEl.addEventListener('click', () => {
   sfxMuted = !sfxMuted; syncMuteBtn(); saveGame();
@@ -256,36 +219,15 @@ saveData = loadSaveData();
 const settings = saveData.settings;
 sfxMuted = !!settings.muted;
 syncMuteBtn();
-competition = saveData.progress &&
-  ['tournament','league','season'].includes(saveData.progress.type)
-  ? saveData.progress : null;
+competition = null;
+shootout = null;
 selectedTeams[0] = 0;
 selectedTeams[1] = 0;
 selectedFormation[0] = TEAM_DEFS[0].formation;
 selectedFormation[1] = TEAM_DEFS[0].formation;
 tacticOverride[0] = null;
-if (competition) {
-  selectedTeams[0] = competition.userTeam;
-  const restoredOpponent = competition.type === 'tournament'
-    ? competition.opponents[competition.round]
-    : competition.phase === 'cup'
-      ? competition.cupOpponents[competition.cupRound]
-      : competition.phase === 'league'
-        ? (leagueUserFixture(competition) || []).find(n => n !== competition.userTeam)
-        : selectedTeams[1];
-  selectedTeams[1] = restoredOpponent ?? 0;
-  selectedFormation[1] = TEAM_DEFS[selectedTeams[1]].formation;
-  shootout = competition.shootout || null;
-}
 selectLevel(Math.min(2, Math.max(0, +settings.level || 1)));
 MATCH_SEC = 1200; clock = MATCH_SEC / 2; half = 1; syncClock();
-if (competition) {
-  if (shootout) showShootoutScreen();
-  else if (competition.type === 'tournament') showTournamentReady();
-  else if (competition.phase === 'league') showLeagueReady();
-  else if (competition.phase === 'cup') showCupReady();
-  else showSeasonComplete(!!competition.cupWon);
-}
 
 resize();
 requestAnimationFrame(resize);        // 초기 flex/header 레이아웃이 확정된 뒤 한 번 보정

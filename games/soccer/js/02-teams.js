@@ -274,18 +274,21 @@ function startMatch(m) {
 }
 
 function setConfigVisible(show) {
-  for (const id of ['levelRow','quickRow'])
-    document.getElementById(id).hidden = !show;
-  document.getElementById('modeRow').hidden = false;
-  document.getElementById('pkRow').hidden = true;
+  for (const id of ['levelRow','quickRow']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = !show;
+  }
 }
 
 function setModeButtons(activeId, text) {
-  for (const id of ['btnTournament','btnLeague','btnSeason'])
-    document.getElementById(id).hidden = id !== activeId;
+  for (const id of ['btnTournament','btnLeague','btnSeason']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = id !== activeId;
+  }
   const active = document.getElementById(activeId);
-  active.hidden = false; active.textContent = text;
-  document.getElementById('btnCancelCompetition').hidden = false;
+  if (active) { active.hidden = false; active.textContent = text; }
+  const cancel = document.getElementById('btnCancelCompetition');
+  if (cancel) cancel.hidden = false;
 }
 
 function resetModeButtons() {
@@ -293,7 +296,9 @@ function resetModeButtons() {
     btnTournament:'8팀 토너먼트', btnLeague:'14경기 리그', btnSeason:'시즌'
   };
   for (const [id, text] of Object.entries(labels)) {
-    const b = document.getElementById(id); b.hidden = false; b.textContent = text;
+    const b = document.getElementById(id);
+    if (b) { b.hidden = false; b.textContent = text; }
   }
-  document.getElementById('btnCancelCompetition').hidden = true;
+  const cancel = document.getElementById('btnCancelCompetition');
+  if (cancel) cancel.hidden = true;
 }

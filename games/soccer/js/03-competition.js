@@ -60,8 +60,10 @@ function showShootoutScreen() {
   document.getElementById('howto').textContent =
     '찰 방향을 고르세요. 5번씩 찬 뒤 동률이면 서든데스입니다.';
   setConfigVisible(false);
-  document.getElementById('modeRow').hidden = true;
-  document.getElementById('pkRow').hidden = false;
+  const mr = document.getElementById('modeRow');
+  if (mr) mr.hidden = true;
+  const pr = document.getElementById('pkRow');
+  if (pr) pr.hidden = false;
   updateShootoutText();
   ov.classList.remove('hidden');
 }
@@ -116,8 +118,10 @@ function finishTournamentMatch(won, result = `${score[0]}:${score[1]}`) {
     ov.querySelector('h1').textContent = '토너먼트 탈락';
     document.getElementById('howto').textContent = result;
     document.getElementById('modeInfo').textContent = summary;
-    document.getElementById('btnTournament').textContent = '새 토너먼트';
-    document.getElementById('btnCancelCompetition').hidden = true;
+    const bt = document.getElementById('btnTournament');
+    if (bt) bt.textContent = '새 토너먼트';
+    const bc = document.getElementById('btnCancelCompetition');
+    if (bc) bc.hidden = true;
     ov.classList.remove('hidden');
     return;
   }
@@ -129,8 +133,10 @@ function finishTournamentMatch(won, result = `${score[0]}:${score[1]}`) {
     ov.querySelector('h1').textContent = '토너먼트 우승!';
     document.getElementById('howto').textContent = '3라운드를 모두 이겼습니다.';
     document.getElementById('modeInfo').textContent = summary;
-    document.getElementById('btnTournament').textContent = '새 토너먼트';
-    document.getElementById('btnCancelCompetition').hidden = true;
+    const bt = document.getElementById('btnTournament');
+    if (bt) bt.textContent = '새 토너먼트';
+    const bc = document.getElementById('btnCancelCompetition');
+    if (bc) bc.hidden = true;
     ov.classList.remove('hidden');
     return;
   }
@@ -214,7 +220,8 @@ function finishLeagueStage() {
   }
   competition = null; saveGame(); state = 'end'; setConfigVisible(false);
   setModeButtons('btnLeague', '새 리그');
-  document.getElementById('btnCancelCompetition').hidden = true;
+  const bc = document.getElementById('btnCancelCompetition');
+  if (bc) bc.hidden = true;
   ov.querySelector('h1').textContent = `리그 ${rank}위`;
   document.getElementById('howto').textContent = '14경기를 모두 마쳤습니다.';
   document.getElementById('modeInfo').textContent = tableText;
@@ -274,7 +281,8 @@ function showSeasonComplete(cupWon) {
   document.getElementById('modeInfo').textContent =
     `누적 우승 · 리그 ${competition.trophies.league} / 컵 ${competition.trophies.cup}`;
   setConfigVisible(false); setModeButtons('btnSeason', '다음 시즌');
-  document.getElementById('btnCancelCompetition').textContent = '시즌 끝내기';
+  const bc = document.getElementById('btnCancelCompetition');
+  if (bc) bc.textContent = '시즌 끝내기';
   ov.classList.remove('hidden');
 }
 
