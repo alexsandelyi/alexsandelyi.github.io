@@ -63,6 +63,8 @@
     $('menu').hidden = true; $('game').hidden = false;
     $('stage-label').textContent = `${selected} · ${names[selected - 1]}`;
     $('pause').disabled = true;
+    $('pause').textContent = '일시정지';
+    $('pause').setAttribute('aria-pressed', 'false');
     cover('친구를 만나러 가는 중', '게임을 불러오고 있어요.');
     frame = document.createElement('iframe'); frame.title = 'Match 3 게임 화면'; frame.allow = 'autoplay; fullscreen';
     // Every embed gets a fresh URL so a retry cannot reuse a half-disposed GWT document.
@@ -84,9 +86,10 @@
     if (!ready || failed) return;
     paused = value;
     frame.contentWindow.setMatch3Paused?.(value);
-    if (value) cover('잠깐 쉬어 갈까요?', '준비되면 계속 플레이하세요.', '계속하기');
-    else { $('cover').hidden = true; frame.contentWindow.focus(); }
+    frame.style.pointerEvents = value ? 'none' : '';
+    if (!value) { $('cover').hidden = true; frame.contentWindow.focus(); }
     $('pause').textContent = value ? '계속하기' : '일시정지';
+    $('pause').setAttribute('aria-pressed', String(value));
   }
   window.addEventListener('message', event => {
     if (!frame || event.origin !== location.origin || event.data?.source !== 'ilbbang-match3') return;
