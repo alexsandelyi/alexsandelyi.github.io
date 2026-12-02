@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 일빵 런처:
-// 1. 게임 아이콘 아래에 책 아이콘(book-open, #intro)을 추가해 클릭 시 intro.html 을 표시한다.
+// 1. 좌측 레일(모바일 하단 바) 맨 아래(유튜브 아래)에 책 아이콘(book-open, #intro)을 추가해 클릭 시 intro.html 을 표시한다.
 // 2. 첫 접속('/') 및 로고 클릭 시 메인 영역에 반응형 파란 홈(home.html)을 표시한다.
 // patch-intro.js / patch-brand-logo.js 이후에 실행한다.
 //
@@ -106,8 +106,15 @@ const OLD_NAVLIST =
   `    'aria-label': sec === 'mv_page' ? '뮤직비디오' : (sec || undefined),\n` +
   `    onClick: () => sec === 'mv_page' ? openMv() : (sec && go(sec)),`;
 
-const NEW_NAVLIST =
+const OLD_NAVLIST_PREV =
   `  }, [['gamepad-2', '게임'], ['book-open', 'intro'], ['youtube', 'mv_page']].map(([n, sec]) => /*#__PURE__*/React.createElement("button", {\n` +
+  `    key: n,\n` +
+  `    title: sec === 'mv_page' ? '뮤직비디오' : sec === 'intro' ? '일빵 소개' : (sec || undefined),\n` +
+  `    'aria-label': sec === 'mv_page' ? '뮤직비디오' : sec === 'intro' ? '일빵 소개' : (sec || undefined),\n` +
+  `    onClick: () => sec === 'mv_page' ? openMv() : sec === 'intro' ? openIntro() : (sec && go(sec)),`;
+
+const NEW_NAVLIST =
+  `  }, [['gamepad-2', '게임'], ['youtube', 'mv_page'], ['book-open', 'intro']].map(([n, sec]) => /*#__PURE__*/React.createElement("button", {\n` +
   `    key: n,\n` +
   `    title: sec === 'mv_page' ? '뮤직비디오' : sec === 'intro' ? '일빵 소개' : (sec || undefined),\n` +
   `    'aria-label': sec === 'mv_page' ? '뮤직비디오' : sec === 'intro' ? '일빵 소개' : (sec || undefined),\n` +
@@ -219,7 +226,7 @@ function main() {
   const tplInit = JSON.parse(tplBlockInit.json);
 
   const hasState = launcher.includes("if (window.location.hash === '#intro') return 'intro'") && launcher.includes("return 'home'");
-  const hasNav = launcher.includes("['book-open', 'intro']");
+  const hasNav = launcher.includes("['youtube', 'mv_page'], ['book-open', 'intro']");
   const hasRoot = launcher.includes('ilb-root is-home');
   const hasHomeFrame = launcher.includes('ilb-home-frame') && launcher.includes('src: "home.html"');
   const hasCss = tplInit.includes(HOME_BOOK_STYLE);
@@ -242,7 +249,11 @@ function main() {
     updatedLauncher = sub(updatedLauncher, 'Launcher.jsx is-home root class', OLD_ROOT, NEW_ROOT);
   }
   if (!hasNav) {
-    updatedLauncher = sub(updatedLauncher, 'Launcher.jsx book-open nav icon', OLD_NAVLIST, NEW_NAVLIST);
+    if (updatedLauncher.includes(OLD_NAVLIST_PREV)) {
+      updatedLauncher = sub(updatedLauncher, 'Launcher.jsx reorder nav icons', OLD_NAVLIST_PREV, NEW_NAVLIST);
+    } else {
+      updatedLauncher = sub(updatedLauncher, 'Launcher.jsx book-open nav icon', OLD_NAVLIST, NEW_NAVLIST);
+    }
   }
   if (!hasHomeFrame) {
     if (updatedLauncher.includes(OLD_MAIN_END_STAGE)) {
@@ -284,8 +295,8 @@ function main() {
   if (cLauncher.split('ilb-home-frame').length - 1 !== 1) {
     throw new Error('되읽기 검증 실패: ilb-home-frame 매칭 수가 1이 아닙니다');
   }
-  if (cLauncher.split("['book-open', 'intro']").length - 1 !== 1) {
-    throw new Error('되읽기 검증 실패: book-open 아이콘 매칭 수가 1이 아닙니다');
+  if (cLauncher.split("['youtube', 'mv_page'], ['book-open', 'intro']").length - 1 !== 1) {
+    throw new Error('되읽기 검증 실패: 게임 → 유튜브 → 책 아이콘 순서 매칭 수가 1이 아닙니다');
   }
   const checkTpl = JSON.parse(extractBlock(html, 'template').json);
   if (typeof checkTpl !== 'string' || !checkTpl.includes(HOME_BOOK_STYLE)) {
@@ -299,7 +310,7 @@ function main() {
   const hOut = sha256(fs.readFileSync(OUT));
   if (hSrc !== hOut) throw new Error('동기화 검증 실패: 원본과 index.html 해시 불일치');
 
-  console.log('적용 완료: 게임 아래 책 아이콘(intro.html, #intro) + 첫 화면/로고 클릭 시 반응형 파란 홈(home.html)');
+  console.log('적용 완료: 게임 → 유튜브 → 책 아이콘(intro.html, #intro) + 첫 화면/로고 클릭 시 반응형 파란 홈(home.html)');
   console.log(`크기: ${Buffer.byteLength(html, 'utf8')} bytes`);
   console.log(`SHA-256: ${hOut}`);
 }
