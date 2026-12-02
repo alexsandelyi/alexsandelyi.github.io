@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일빵 — 홈</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:#1342a6;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  body{
+    background:
+      radial-gradient(85% 75% at 50% 25%, #1d5bd6 0%, #103896 54%, #081c52 100%);
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    touch-action:none;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="반응형 파란 물결 배경"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let simTime = 0;
+  let nextAmbientDrop = 2.2;
+
+  const pointer = {
+    x: 0,
+    y: 0,
+    sx: 0,
+    sy: 0,
+    vx: 0,
+    vy: 0,
+    active: false,
+    down: false,
+    glow: 0,
+    lastRippleX: 0,
+    lastRippleY: 0,
+  };
+
+  const particles = [];
+  const ripples = [];
+  const sparks = [];
+
+  function clamp(v, lo, hi) {
+    return v < lo ? lo : v > hi ? hi : v;
+  }
+
+  function makeParticle(randomPos = true) {
+    const depth = 0.35 + Math.random() * 0.85;
+    return {
+      x: randomPos ? Math.random() * width : (Math.random() < 0.5 ? -10 : width + 10),
+      y: randomPos ? Math.random() * height : Math.random() * height,
+      vx: (Math.random() - 0.5) * 14 * depth,
+      vy: (-4 - Math.random() * 12) * depth,
+      baseVx: (Math.random() - 0.5) * 10 * depth,
+      baseVy: (-3 - Math.random() * 10) * depth,
+      r: 1.1 + depth * 2.1,
+      depth,
+      phase: Math.random() * Math.PI * 2,
+      twinkleSpeed: 0.9 + Math.random() * 1.6,
+      excite: 0,
+    };
+  }
+
+  function syncParticleCount() {
+    const area = Math.max(1, width * height);
+    const target = clamp(Math.round(area / 14500), 42, 115);
+    while (particles.length < target) particles.push(makeParticle(true));
+    if (particles.length > target) particles.length = target;
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    width = Math.max(1, Math.round(rect.width || window.innerWidth));
+    height = Math.max(1, Math.round(rect.height || window.innerHeight));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!pointer.active && pointer.sx === 0 && pointer.sy === 0) {
+      pointer.x = pointer.sx = width * 0.5;
+      pointer.y = pointer.sy = height * 0.45;
+    }
+    syncParticleCount();
+  }
+
+  function spawnRipple(x, y, kind = 'click') {
+    const minSide = Math.min(width, height);
+    if (kind === 'click') {
+      const maxR = clamp(minSide * 0.34, 150, 320);
+      ripples.push(
+        { x, y, r: 8, maxR, age: 0, life: 1.35, width: 2.6, alpha: 0.72, strength: 1.0, waveForce: 190 },
+        { x, y, r: 4, maxR: maxR * 0.74, age: -0.1, life: 1.15, width: 1.7, alpha: 0.48, strength: 0.7, waveForce: 90 },
+        { x, y, r: 2, maxR: maxR * 0.46, age: -0.2, life: 0.9, width: 1.1, alpha: 0.34, strength: 0.45, waveForce: 0 }
+      );
+      const count = 9;
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
+        const spd = 48 + Math.random() * 96;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          r: 1.3 + Math.random() * 1.9,
+          age: 0,
+          life: 0.55 + Math.random() * 0.45,
+        });
+      }
+    } else if (kind === 'drag') {
+      const maxR = clamp(minSide * 0.2, 85, 165);
+      ripples.push({
+        x, y, r: 5, maxR, age: 0, life: 0.95, width: 1.8, alpha: 0.44, strength: 0.55, waveForce: 95
+      });
+    } else if (kind === 'move') {
+      const maxR = clamp(minSide * 0.14, 58, 115);
+      ripples.push({
+        x, y, r: 4, maxR, age: 0, life: 0.8, width: 1.25, alpha: 0.26, strength: 0.35, waveForce: 45
+      });
+    } else {
+      const maxR = clamp(minSide * 0.22, 100, 190);
+      ripples.push(
+        { x, y, r: 6, maxR, age: 0, life: 1.55, width: 1.4, alpha: 0.26, strength: 0.35, waveForce: 55 },
+        { x, y, r: 2, maxR: maxR * 0.62, age: -0.14, life: 1.25, width: 1.0, alpha: 0.18, strength: 0.2, waveForce: 0 }
+      );
+    }
+    if (ripples.length > 48) ripples.splice(0, ripples.length - 48);
+    if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
+  }
+
+  function onPointerDown(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    pointer.active = true;
+    pointer.down = true;
+    pointer.x = x;
+    pointer.y = y;
+    pointer.lastRippleX = x;
+    pointer.lastRippleY = y;
+    spawnRipple(x, y, 'click');
+  }
+
+  function onPointerMove(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    pointer.vx = x - pointer.x;
+    pointer.vy = y - pointer.y;
+    pointer.x = x;
+    pointer.y = y;
+    pointer.active = true;
+
+    const dx = x - pointer.lastRippleX;
+    const dy = y - pointer.lastRippleY;
+    const dist = Math.hypot(dx, dy);
+    const threshold = pointer.down ? 28 : 58;
+    if (dist >= threshold) {
+      pointer.lastRippleX = x;
+      pointer.lastRippleY = y;
+      spawnRipple(x, y, pointer.down ? 'drag' : 'move');
+    }
+  }
+
+  function onPointerUp() {
+    pointer.down = false;
+  }
+
+  function onPointerLeave() {
+    pointer.down = false;
+    pointer.active = false;
+  }
+
+  canvas.addEventListener('pointerdown', onPointerDown);
+  canvas.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+  canvas.addEventListener('pointerleave', onPointerLeave);
+
+  function step(dt) {
+    const d = Math.min(Math.max(dt, 0.001), 0.05);
+    simTime += d;
+
+    // Smooth spotlight tracking (or slow ambient drift when idle)
+    const targetX = pointer.active
+      ? pointer.x
+      : width * (0.5 + 0.16 * Math.sin(simTime * 0.37));
+    const targetY = pointer.active
+      ? pointer.y
+      : height * (0.46 + 0.12 * Math.cos(simTime * 0.29));
+    const follow = pointer.active ? 1 - Math.exp(-12 * d) : 1 - Math.exp(-2.2 * d);
+    pointer.sx += (targetX - pointer.sx) * follow;
+    pointer.sy += (targetY - pointer.sy) * follow;
+
+    const targetGlow = pointer.down ? 1.25 : pointer.active ? 1.0 : 0.48;
+    pointer.glow += (targetGlow - pointer.glow) * (1 - Math.exp(-6 * d));
+
+    // Gentle ambient droplet when idle
+    if (!reducedMotion) {
+      nextAmbientDrop -= d;
+      if (nextAmbientDrop <= 0) {
+        nextAmbientDrop = 2.6 + Math.random() * 2.4;
+        if (!pointer.down) {
+          spawnRipple(
+            width * (0.14 + Math.random() * 0.72),
+            height * (0.14 + Math.random() * 0.72),
+            'ambient'
+          );
+        }
+      }
+    }
+
+    // Update ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.age += d;
+      if (rp.age >= rp.life) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      if (rp.age <= 0) continue;
+      const t = rp.age / rp.life;
+      const eased = 1 - Math.pow(1 - t, 3);
+      rp.r = 4 + (rp.maxR - 4) * eased;
+    }
+
+    // Update click micro-sparks
+    const sparkDrag = Math.exp(-3.4 * d);
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.age += d;
+      if (sp.age >= sp.life) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      sp.vx *= sparkDrag;
+      sp.vy *= sparkDrag;
+      sp.x += sp.vx * d;
+      sp.y += sp.vy * d;
+    }
+
+    // Update particles with pointer repulsion + ripple wave push
+    const radius = clamp(Math.min(width, height) * 0.24, 130, 210);
+    const radiusSq = radius * radius;
+    const damp = Math.exp(-2.6 * d);
+    const motionScale = reducedMotion ? 0.15 : 1;
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.excite *= Math.exp(-3.2 * d);
+
+      // Gentle return toward natural drift
+      p.vx += (p.baseVx * motionScale - p.vx) * (1 - damp);
+      p.vy += (p.baseVy * motionScale - p.vy) * (1 - damp);
+
+      // Pointer repulsion + gentle swirl
+      if (pointer.active) {
+        const dx = p.x - pointer.sx;
+        const dy = p.y - pointer.sy;
+        const d2 = dx * dx + dy * dy;
+        if (d2 > 0.01 && d2 < radiusSq) {
+          const dist = Math.sqrt(d2);
+          const falloff = 1 - dist / radius;
+          const force = (pointer.down ? 340 : 195) * falloff * falloff;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          p.vx += (nx * force - ny * force * 0.22) * d;
+          p.vy += (ny * force + nx * force * 0.22) * d;
+          p.excite = Math.max(p.excite, falloff);
+        }
+      }
+
+      // Ripple shockwave push
+      for (let j = 0; j < ripples.length; j++) {
+        const rp = ripples[j];
+        if (rp.age <= 0 || rp.waveForce <= 0) continue;
+        const dx = p.x - rp.x;
+        const dy = p.y - rp.y;
+        const dist = Math.hypot(dx, dy);
+        const band = 26;
+        const diff = Math.abs(dist - rp.r);
+        if (dist > 1 && diff < band) {
+          const t = rp.age / rp.life;
+          const wave = (1 - diff / band) * (1 - t);
+          const push = rp.waveForce * wave * d;
+          p.vx += (dx / dist) * push;
+          p.vy += (dy / dist) * push;
+          p.excite = Math.max(p.excite, wave * 0.95);
+        }
+      }
+
+      p.x += p.vx * d;
+      p.y += p.vy * d;
+
+      // Wrap seamlessly around viewport edges
+      const pad = 16;
+      if (p.x < -pad) p.x = width + pad;
+      else if (p.x > width + pad) p.x = -pad;
+      if (p.y < -pad) p.y = height + pad;
+      else if (p.y > height + pad) p.y = -pad;
+    }
+  }
+
+  const meshBlobs = [
+    { bx: 0.20, by: 0.26, ax: 0.14, ay: 0.11, fx: 0.21, fy: 0.17, ph: 0.4, rx: 0.58, ry: 0.50, c0: 'rgba(37, 99, 235, 0.72)', c1: 'rgba(37, 99, 235, 0.22)' },
+    { bx: 0.78, by: 0.26, ax: 0.15, ay: 0.12, fx: 0.18, fy: 0.23, ph: 1.9, rx: 0.54, ry: 0.46, c0: 'rgba(6, 182, 212, 0.54)', c1: 'rgba(56, 189, 248, 0.16)' },
+    { bx: 0.26, by: 0.78, ax: 0.16, ay: 0.10, fx: 0.15, fy: 0.19, ph: 3.4, rx: 0.58, ry: 0.48, c0: 'rgba(79, 70, 229, 0.46)', c1: 'rgba(67, 56, 202, 0.12)' },
+    { bx: 0.74, by: 0.76, ax: 0.13, ay: 0.13, fx: 0.22, fy: 0.16, ph: 4.9, rx: 0.52, ry: 0.46, c0: 'rgba(56, 189, 248, 0.36)', c1: 'rgba(29, 78, 216, 0.10)' },
+    { bx: 0.50, by: 0.46, ax: 0.18, ay: 0.14, fx: 0.14, fy: 0.20, ph: 2.5, rx: 0.50, ry: 0.34, c0: 'rgba(59, 130, 246, 0.40)', c1: 'rgba(14, 165, 233, 0.10)' },
+  ];
+
+  // Low-res offscreen buffer keeps aurora/mesh clouds silky smooth with zero hard edges and minimal GPU cost
+  const bgBuf = document.createElement('canvas');
+  bgBuf.width = 240;
+  bgBuf.height = 150;
+  const bgCtx = bgBuf.getContext('2d');
+
+  function drawSoftEllipse(g, cx, cy, rx, ry, rot, c0, c1) {
+    g.save();
+    g.translate(cx, cy);
+    g.rotate(rot);
+    g.scale(rx, ry);
+    const grad = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+    grad.addColorStop(0, c0);
+    grad.addColorStop(0.5, c1);
+    grad.addColorStop(1, 'rgba(11, 44, 120, 0)');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.arc(0, 0, 1, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  function renderAuroraBackdrop(t, px, py) {
+    const bw = bgBuf.width;
+    const bh = bgBuf.height;
+
+    const base = bgCtx.createLinearGradient(0, 0, bw * 0.35, bh);
+    base.addColorStop(0, '#0d3699');
+    base.addColorStop(0.5, '#0a2773');
+    base.addColorStop(1, '#06184a');
+    bgCtx.globalCompositeOperation = 'source-over';
+    bgCtx.fillStyle = base;
+    bgCtx.fillRect(0, 0, bw, bh);
+
+    bgCtx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < meshBlobs.length; i++) {
+      const b = meshBlobs[i];
+      const cx = bw * (b.bx + Math.sin(t * b.fx + b.ph) * b.ax) + px * (10 - i * 1.4);
+      const cy = bh * (b.by + Math.cos(t * b.fy + b.ph * 0.8) * b.ay) + py * (8 - i * 1.1);
+      const rot = Math.sin(t * 0.15 + b.ph) * 0.45;
+      drawSoftEllipse(bgCtx, cx, cy, bw * b.rx, bh * b.ry, rot, b.c0, b.c1);
+    }
+
+    // Flowing organic aurora ribbons composed of overlapping soft elliptical light plumes (zero hard edges)
+    const ribbons = [
+      { baseY: 0.32, amp: 0.11, freq: 1.4, speed: 0.34, phase: 0.5, tilt: -0.22, c0: 'rgba(103, 232, 249, 0.24)', c1: 'rgba(56, 189, 248, 0.08)' },
+      { baseY: 0.58, amp: 0.09, freq: 1.15, speed: -0.26, phase: 2.6, tilt: 0.18, c0: 'rgba(129, 140, 248, 0.20)', c1: 'rgba(59, 130, 246, 0.06)' },
+    ];
+    for (let r = 0; r < ribbons.length; r++) {
+      const rb = ribbons[r];
+      const count = 8;
+      for (let k = 0; k < count; k++) {
+        const u = (k + 0.5) / count;
+        const x = bw * u + px * (r === 0 ? 9 : -7);
+        const y =
+          bh * rb.baseY +
+          Math.sin(u * Math.PI * rb.freq + t * rb.speed + rb.phase) * bh * rb.amp +
+          Math.cos(u * Math.PI * 2.1 - t * rb.speed * 0.6) * bh * 0.04 +
+          py * 7;
+        const rx = bw * (0.22 + 0.04 * Math.sin(t * 0.5 + k));
+        const ry = bh * (0.16 + 0.04 * Math.cos(t * 0.4 + k * 1.3));
+        drawSoftEllipse(bgCtx, x, y, rx, ry, rb.tilt + Math.sin(t * 0.2 + k) * 0.18, rb.c0, rb.c1);
+      }
+    }
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bgBuf, 0, 0, width, height);
+    ctx.restore();
+  }
+
+  function render() {
+    const t = reducedMotion ? 1.2 : simTime;
+    const px = width ? (pointer.sx / width - 0.5) : 0;
+    const py = height ? (pointer.sy / height - 0.5) : 0;
+
+    // 1. Silky blue-family aurora + mesh gradient backdrop
+    renderAuroraBackdrop(t, px, py);
+
+    // 2. Cursor / touch spotlight glow
+    const spotR = clamp(Math.min(width, height) * 0.38, 190, 390) * (pointer.down ? 1.14 : 1);
+    const spot = ctx.createRadialGradient(
+      pointer.sx, pointer.sy, 0,
+      pointer.sx, pointer.sy, spotR
+    );
+    const g = pointer.glow;
+    spot.addColorStop(0, `rgba(186, 230, 253, ${(0.28 * g).toFixed(3)})`);
+    spot.addColorStop(0.32, `rgba(56, 189, 248, ${(0.16 * g).toFixed(3)})`);
+    spot.addColorStop(0.68, `rgba(59, 130, 246, ${(0.06 * g).toFixed(3)})`);
+    spot.addColorStop(1, 'rgba(30, 100, 216, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, width, height);
+
+    // 3. Soft constellation lines between nearby excited particles
+    const linkDist = 115;
+    const linkDistSq = linkDist * linkDist;
+    ctx.lineWidth = 1;
+    for (let i = 0; i < particles.length; i++) {
+      const a = particles[i];
+      if (a.excite < 0.08) continue;
+      for (let j = i + 1; j < particles.length; j++) {
+        const b = particles[j];
+        if (b.excite < 0.06) continue;
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < linkDistSq) {
+          const proximity = 1 - Math.sqrt(d2) / linkDist;
+          const alpha = proximity * Math.min(a.excite, b.excite) * 0.42;
+          if (alpha > 0.015) {
+            ctx.strokeStyle = `rgba(186, 230, 253, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 4. Water ripples
+    for (let i = 0; i < ripples.length; i++) {
+      const rp = ripples[i];
+      if (rp.age <= 0) continue;
+      const t = rp.age / rp.life;
+      const fade = Math.pow(1 - t, 1.55) * rp.alpha;
+      if (fade <= 0.005) continue;
+
+      // Subtle luminous halo along the ring
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(186, 230, 253, ${fade.toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.6, rp.width * (1 - t * 0.55));
+      ctx.stroke();
+
+      // Inner soft reflection ring
+      if (rp.r > 18 && rp.strength >= 0.5) {
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r * 0.88, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(125, 211, 252, ${(fade * 0.35).toFixed(3)})`;
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 5. Floating luminous particles
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const twinkle = 0.65 + 0.35 * Math.sin(simTime * p.twinkleSpeed + p.phase);
+      const alpha = clamp((0.28 + p.depth * 0.34) * twinkle + p.excite * 0.48, 0.12, 0.98);
+      const radius = p.r * (1 + p.excite * 0.45);
+
+      if (p.excite > 0.15) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, radius * 2.8, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(125, 211, 252, ${(p.excite * 0.24).toFixed(3)})`;
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.excite > 0.25
+        ? `rgba(240, 249, 255, ${alpha.toFixed(3)})`
+        : `rgba(186, 230, 253, ${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+
+    // 6. Click micro-sparks
+    for (let i = 0; i < sparks.length; i++) {
+      const sp = sparks[i];
+      const t = sp.age / sp.life;
+      const alpha = Math.pow(1 - t, 1.4) * 0.92;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, sp.r * (1 - t * 0.45), 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(240, 249, 255, ${alpha.toFixed(3)})`;
+      ctx.fill();
+    }
+  }
+
+  let lastTs = 0;
+  function frame(ts) {
+    const dt = lastTs ? (ts - lastTs) / 1000 : 1 / 60;
+    lastTs = ts;
+    step(dt);
+    render();
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Deterministic verification hook (avoids relying on throttled headless rAF)
+  window.__homeEffect = {
+    step(dt = 1 / 60) {
+      step(dt);
+      render();
+    },
+    triggerClick(x, y) {
+      pointer.active = true;
+      pointer.down = true;
+      pointer.x = pointer.sx = x;
+      pointer.y = pointer.sy = y;
+      spawnRipple(x, y, 'click');
+      pointer.down = false;
+    },
+    getState() {
+      return {
+        width,
+        height,
+        particles: particles.length,
+        ripples: ripples.length,
+        sparks: sparks.length,
+        pointerActive: pointer.active,
+      };
+    },
+  };
+
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

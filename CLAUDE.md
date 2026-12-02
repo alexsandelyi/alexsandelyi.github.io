@@ -60,6 +60,8 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 |---|---|
 | `index.html` | **생성 산출물**. 직접 편집하지 않는다 (아래 참조) |
 | `일빵-런처-확정안.html` | 작업 원본. git 추적 제외 |
+| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas 페이지 |
+| `intro.html` | 좌측 레일 책 아이콘(`#intro`) 클릭 시 표시되는 일빵 소개 페이지 |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) — 함께 배포해야 한다 |
 | `assets/clickable-v2/` (2개: `game.webp`, `play.webp`) | `index.html` 이 상대경로로 참조 — 함께 배포해야 한다 |
 | `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp` | `index.html` 이 참조하는 축구 카드·한지 배경 WebP |
@@ -74,7 +76,7 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 | `tools/sprite-src/` | 손으로 그린 원본 일러스트. 이게 진짜 원본이다 (내려받기 폴더가 아니라) |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js` 등). **번들이 재생성되면 여기서 복구한다** |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js` 등). **번들이 재생성되면 여기서 복구한다** |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. gitignore |
 | `.nojekyll` | Jekyll 우회. 이게 없을 때 Pages 빌드가 실패한 이력이 있다 |
 

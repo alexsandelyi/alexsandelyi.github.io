@@ -44,6 +44,8 @@
 |---|---|
 | `일빵-런처-확정안.html` | 로컬 작업 원본. Git 추적 제외 |
 | `index.html` | 배포 산출물. 원본과 바이트 단위로 같아야 함 |
+| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas 페이지 |
+| `intro.html` | 좌측 레일 책 아이콘(`#intro`) 클릭 시 표시되는 일빵 소개 페이지 |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) |
 | `assets/clickable-v2/` | 현재 사용하는 클릭 글자 WebP 2개 (`game.webp`, `play.webp`) |
 | `assets/gameplay/soccer.webp` | 동네 축구 런처 카드 배경 이미지 |
@@ -58,7 +60,7 @@
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js` 등). 번들이 재생성되면 여기서 복구한다 |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js` 등). 번들이 재생성되면 여기서 복구한다 |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. Git 추적 제외 |
 | `.nojekyll` | GitHub Pages에 필요. 삭제 금지 |
 
