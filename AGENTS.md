@@ -44,6 +44,7 @@
 |---|---|
 | `일빵-런처-확정안.html` | 로컬 작업 원본. Git 추적 제외 |
 | `index.html` | 배포 산출물. 원본과 바이트 단위로 같아야 함 |
+| `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) |
 | `assets/clickable-v2/` | 현재 사용하는 클릭 글자 WebP 2개 (`game.webp`, `play.webp`) |
 | `assets/gameplay/soccer.webp` | 동네 축구 런처 카드 배경 이미지 |
 | `assets/texture/hanji.webp` | 런처 한지 지면 텍스처 |
@@ -57,7 +58,7 @@
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js` 등). 번들이 재생성되면 여기서 복구한다 |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js` 등). 번들이 재생성되면 여기서 복구한다 |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. Git 추적 제외 |
 | `.nojekyll` | GitHub Pages에 필요. 삭제 금지 |
 
@@ -101,7 +102,7 @@ Copy-Item -LiteralPath '.\일빵-런처-확정안.html' -Destination '.\index.ht
 ## 이미지와 글꼴
 
 - `index.html`은 이미지까지 완전히 자립형인 파일이 아니다.
-- `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
+- `assets/brand/logo.webp`(런처 좌측 상단 브랜드 로고), `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
   `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`,
   `games/match3/menu/start_bg_match3.webp`, `games/match3/menu/hero_match3.webp`(런처 카드용, 배경+로고 합성),
   `games/jigsaw/menu/hero_jigsaw.webp`(직소 퍼즐 런처 카드용, 배경+영문 로고 합성)를 `index.html`과 함께 배포한다.
@@ -181,7 +182,7 @@ python -m http.server 8899
 
 - 검증이 끝나면 시작한 로컬 서버 프로세스를 종료한다.
 - 데스크톱, 태블릿과 모바일 크기에서 레이아웃을 확인한다.
-- 사용 중인 이미지 자산(`assets/clickable-v2/game.webp`, `play.webp`, `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`, `games/match3/menu/start_bg_match3.webp`, `hero_match3.webp`)의 로딩 실패가 없는지 확인한다.
+- 사용 중인 이미지 자산(`assets/brand/logo.webp`, `assets/clickable-v2/game.webp`, `play.webp`, `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`, `games/match3/menu/start_bg_match3.webp`, `hero_match3.webp`)의 로딩 실패가 없는지 확인한다.
 - 게임 자동 검증은 백그라운드 `requestAnimationFrame`에 의존하지 말고
   `step(1/60)`을 직접 반복한다.
 - 배포 후에는 라이브 URL의 `/`, `/app-ads.txt`,
