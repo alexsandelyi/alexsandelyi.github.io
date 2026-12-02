@@ -29,7 +29,7 @@ let GK_REACH_MUL = 6.0;
 // 물리 축척과 화면 가독성을 분리한다. 실제 반경은 충돌에만 쓰고 그리기는
 // CSS px 최소 지름을 보장한다. 카메라 줌은 2단계에서 별도로 정한다.
 const DRAW_PLAYER_MIN_PX = 18, DRAW_BALL_MIN_PX = 8;
-const CAMERA_LANDSCAPE_W = 40 * M, CAMERA_PORTRAIT_W = 26 * M;
+const CAMERA_LANDSCAPE_W = 46 * M, CAMERA_PORTRAIT_W = 26 * M;
 const CAMERA_LEAD_MAX = 6 * M;
 // Reference-match camera: a mild 3/4 overhead view, about 40 degrees above
 // the pitch plane. These values affect drawing only; all game maths stays in
@@ -150,11 +150,19 @@ function updateCamera(dt) {
   const lead = Math.min(CAMERA_LEAD_MAX, speed * .22);
   const leadX = speed > 1 ? ball.vx / speed * lead : 0;
   const leadY = speed > 1 ? ball.vy / speed * lead : 0;
-  const focusX = ball.x + leadX, focusY = ball.y + leadY;
-  // 공을 따라가되 경기장 밖이 보이지 않게 가둔다.
-  // 보이는 범위가 경기장보다 크면 그 축은 가운데 고정.
-  const tx = sp.x >= FW ? FW / 2 : Math.max(sp.x / 2, Math.min(FW - sp.x / 2, focusX));
-  const ty = sp.y >= FH ? FH / 2 : Math.max(sp.y / 2, Math.min(FH - sp.y / 2, focusY));
+  // 골문 근처에서는 공 뒤편 골대·그물망까지 함께 화면에 들어오도록 시점을 당긴다.
+  const toRight = FW - ball.x, toLeft = ball.x;
+  let goalPull = 0;
+  if (toRight < 560) goalPull = Math.min(1, (560 - toRight) / 360) * 130;
+  else if (toLeft < 560) goalPull = -Math.min(1, (560 - toLeft) / 360) * 130;
+  const focusX = ball.x + leadX + goalPull, focusY = ball.y + leadY;
+  // 공을 따라가되 경기장 바깥 여백(골대 깊이 포함)까지만 보이고 그 너머로 벗어나지 않게 가둔다.
+  const marginX = view.rot ? GOAL_DEPTH + 100 : GOAL_DEPTH + 72;
+  const marginY = 45;
+  const tx = sp.x >= FW + marginX * 2 ? FW / 2
+    : Math.max(-marginX + sp.x / 2, Math.min(FW + marginX - sp.x / 2, focusX));
+  const ty = sp.y >= FH + marginY * 2 ? FH / 2
+    : Math.max(-marginY + sp.y / 2, Math.min(FH + marginY - sp.y / 2, focusY));
   const k = 1 - Math.exp(-7 * dt);     // 부드럽게 따라감(즉시 스냅은 눈이 피로하다)
   cam.x += (tx - cam.x) * k;
   cam.y += (ty - cam.y) * k;
