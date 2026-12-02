@@ -64,7 +64,21 @@
   }
 
   function makeParticle(randomPos = true) {
-    const depth = 0.35 + Math.random() * 0.85;
+    const roll = Math.random();
+    let r, depth;
+    if (roll < 0.52) {
+      // Tiny distant pinpricks
+      r = 0.75 + Math.random() * 0.85;
+      depth = 0.28 + Math.random() * 0.27;
+    } else if (roll < 0.84) {
+      // Medium stars
+      r = 1.7 + Math.random() * 1.5;
+      depth = 0.55 + Math.random() * 0.35;
+    } else {
+      // Larger bright foreground stars
+      r = 3.4 + Math.random() * 2.3;
+      depth = 0.90 + Math.random() * 0.35;
+    }
     return {
       x: randomPos ? Math.random() * width : (Math.random() < 0.5 ? -10 : width + 10),
       y: randomPos ? Math.random() * height : Math.random() * height,
@@ -72,7 +86,7 @@
       vy: (-4 - Math.random() * 12) * depth,
       baseVx: (Math.random() - 0.5) * 10 * depth,
       baseVy: (-3 - Math.random() * 10) * depth,
-      r: 1.1 + depth * 2.1,
+      r,
       depth,
       phase: Math.random() * Math.PI * 2,
       twinkleSpeed: 0.9 + Math.random() * 1.6,
@@ -523,8 +537,8 @@
       const p = particles[i];
       if (p.excite <= 0.02) continue;
       const twinkle = 0.65 + 0.35 * Math.sin(simTime * p.twinkleSpeed + p.phase);
-      const radius = p.r * (1 + p.excite * 0.45);
-      const glowR = radius * (3.6 + p.excite * 2.4);
+      const radius = p.r * (1 + p.excite * 0.35);
+      const glowR = Math.min(46, radius * (3.2 + p.excite * 2.0) + 3);
       ctx.globalAlpha = clamp(p.excite * 0.72 * twinkle, 0, 0.85);
       ctx.drawImage(glowSprite, p.x - glowR, p.y - glowR, glowR * 2, glowR * 2);
       if (p.excite > 0.18) {
@@ -532,7 +546,7 @@
         drawStarGlint(
           p.x,
           p.y,
-          radius * (2.2 + p.excite * 3.8),
+          Math.min(34, radius * (2.0 + p.excite * 3.2)),
           clamp((p.excite - 0.18) * 0.62 * twinkle, 0, 0.52)
         );
       }
@@ -543,7 +557,7 @@
       const p = particles[i];
       const twinkle = 0.65 + 0.35 * Math.sin(simTime * p.twinkleSpeed + p.phase);
       const alpha = clamp((0.28 + p.depth * 0.34) * twinkle + p.excite * 0.48, 0.12, 0.98);
-      const radius = p.r * (1 + p.excite * 0.45);
+      const radius = p.r * (1 + p.excite * 0.35);
 
       ctx.beginPath();
       ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
