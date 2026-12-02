@@ -316,6 +316,7 @@ function collide(p) {
     handleGKContact(p, contact, d, min);
     return;
   }
+  if (p.pokeT > 0 && tryPokeKick(p)) return;
 
   const blockReach = p.blockT > 0 && ball.shotSide === 1 - p.side
     ? SHOT_BLOCK_REACH * p.defenseMul : 0;
@@ -421,6 +422,7 @@ function separateAll() {
     const dx = b.x - a.x, dy = b.y - a.y;
     const d = Math.hypot(dx, dy), min = R_PLAYER * 2;
     if (d >= min || d === 0) continue;
+    const nx = dx / d, ny = dy / d;
     if (a.side !== b.side) {
       const tackler = a.tackleT > 0 ? a : b.tackleT > 0 ? b : null;
       const victim = tackler === a ? b : a;
@@ -431,8 +433,9 @@ function separateAll() {
           if (state !== 'play') return;
         }
       }
+      if (a.duelT > 0 || b.duelT > 0) resolveBodyDuel(a, b, nx, ny);
     }
-    const push = (min - d) / 2, nx = dx / d, ny = dy / d;
+    const push = (min - d) / 2;
     a.x -= nx * push; a.y -= ny * push;
     b.x += nx * push; b.y += ny * push;
     a.x = Math.max(R_PLAYER, Math.min(FW - R_PLAYER, a.x));

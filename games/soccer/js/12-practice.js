@@ -27,6 +27,7 @@ function soloReset(reason) {
   soloPlayer.aimX = attackDir[0]; soloPlayer.aimY = 0;
   soloPlayer.kickCd = soloPlayer.headCd = soloPlayer.tackleCd = 0;
   soloPlayer.tackleT = soloPlayer.blockT = 0;
+  soloPlayer.duelCd = soloPlayer.duelT = soloPlayer.pokeCd = soloPlayer.pokeT = 0;
   soloPlayer.dribbleTouchCd = soloPlayer.gkHoldT = 0;
   soloPlayer.actShoot = soloPlayer.actPass = soloPlayer.actThrough = 0;
   soloPlayer.shootHeld = false; soloPlayer.shootCharge = 0;
@@ -59,7 +60,7 @@ function soloTick() {
     if (soloKept(p)) continue;
     p.x = 70 + p.no * 26; p.y = side === 0 ? 70 : FH - 70;
     p.vx = p.vy = 0; p.aiT = 1e9; p.aiTx = p.x; p.aiTy = p.y;
-    p.tackleT = 0; p.blockT = 0; p.gkClaim = false;
+    p.tackleT = 0; p.blockT = 0; p.duelT = 0; p.pokeT = 0; p.gkClaim = false;
   }
 }
 

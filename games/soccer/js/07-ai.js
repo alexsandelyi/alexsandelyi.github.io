@@ -271,21 +271,19 @@ function aiPlayer(p, dt, L, isChaser, offsideLine = null) {
 function readHuman(i) {
   let sx = 0, sy = 0;
   let keyboard = false;
-  if (keys.KeyA || keys.ArrowLeft) { sx -= 1; keyboard = true; }
-  if (keys.KeyD || keys.ArrowRight) { sx += 1; keyboard = true; }
-  if (keys.KeyW || keys.ArrowUp) { sy -= 1; keyboard = true; }
-  if (keys.KeyS || keys.ArrowDown) { sy += 1; keyboard = true; }
+  if (keys.ArrowLeft) { sx -= 1; keyboard = true; }
+  if (keys.ArrowRight) { sx += 1; keyboard = true; }
+  if (keys.ArrowUp) { sy -= 1; keyboard = true; }
+  if (keys.ArrowDown) { sy += 1; keyboard = true; }
   if (stick.active) { sx += stick.dx; sy += stick.dy; }
   // 화면 위로 밀면 상대 골문(필드 +x) 쪽. 회전 시 입력도 같이 돌려야 한다.
-  const sprint = !!(keys.Semicolon || keys.KeyE || keys.KeyI);
-  const walking = !!(keys.Quote || keys.KeyC || keys.KeyU);
   const inputMag = Math.min(1, Math.hypot(sx, sy));
   const base = view.rot ? { ax:-sy, ay:sx } : { ax:sx, ay:sy };
   const v = { ax:base.ax * attackDir[i], ay:base.ay * attackDir[i] };
+  // 달리기 버튼 없이도 AI 추격 속도에 밀리지 않게 체력 한도 내 자연 가속한다.
   v.targetSpeed = inputMag <= .01 ? 0
-    : keyboard ? (walking ? SPEED_WALK : sprint ? SPEED_SPRINT : SPEED_RUN)
-      : SPEED_SPRINT * inputMag;
-  v.sprint = sprint; v.human = true; return v;
+    : keyboard ? SPEED_SPRINT : SPEED_SPRINT * inputMag;
+  v.sprint = false; v.human = true; return v;
 }
 
 // 조작 대상 자동 전환. 히스테리시스를 둬서 두 선수가 비슷할 때 깜빡이지 않게 한다.
@@ -320,13 +318,14 @@ function cycleControlled(teamIdx) {
 
 function syncTouchActions() {
   const p = ctrl[0];
-  const canKick = !!(p && canBufferKick(p));
-  shootBtn.textContent = canKick ? '슛' : '태클';
-  passBtn.textContent = canKick ? '패스' : '전환';
-  // 충전 게이지로 지금 얼마나 뜰지 보이게 한다. 소유·원터치 충전 중 표시.
-  setCharge(shootBtn, canKick && p.shootHeld ? p.shootCharge : 0);
-  setCharge(passBtn, canKick && passHeld
-    ? Math.min(1, (performance.now() - passHoldTimer) / KICK_CHARGE_MS) : 0);
+  const owns = !!(p && ball.owner === p);
+  passBtn.textContent = owns ? '땅볼' : '몸싸움';
+  lobBtn.textContent = owns ? '로빙' : '발차기';
+  shootBtn.textContent = owns ? '슛' : '태클';
+  const passCharge = owns && passHeld ? holdPower(passHoldTimer) : 0;
+  setCharge(passBtn, passHeldKind === 'pass' ? passCharge : 0);
+  setCharge(lobBtn, passHeldKind === 'through' ? passCharge : 0);
+  setCharge(shootBtn, owns && p.shootHeld ? p.shootCharge : 0);
 }
 
 function setCharge(btn, v) {

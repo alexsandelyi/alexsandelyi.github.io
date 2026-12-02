@@ -291,7 +291,7 @@ function beginAction(teamIdx) {
   if (state !== 'play') return;
   const p = ctrl[teamIdx];
   if (!p) return;
-  if (canBufferKick(p)) {
+  if (ball.owner === p) {
     if (!p.shootHeld) {
       p.chargeAimX = p.aimX; p.chargeAimY = p.aimY;
     }
@@ -312,6 +312,65 @@ function endAction(teamIdx) {
   p.shootCharge = 0;
 }
 
+function resolveBodyDuel(a, b, nx, ny) {
+  const dueler = a.duelT > 0 && b.duelT > 0
+    ? (a.defenseMul >= b.defenseMul ? a : b)
+    : (a.duelT > 0 ? a : b);
+  const other = dueler === a ? b : a;
+  const ux = dueler === a ? nx : -nx;
+  const uy = dueler === a ? ny : -ny;
+  other.vx = other.vx * 0.72 + ux * 95;
+  other.vy = other.vy * 0.72 + uy * 95;
+  if (ball.owner === other && !(other.isGK && other.gkHoldT > 0)) {
+    const assist = mode === '1p' && dueler.side === 0 ? HUMAN_ASSIST[level] : 0;
+    const contest = dueler.defenseMul / (dueler.defenseMul + other.defenseMul) + 0.12 + assist;
+    if (Math.random() < contest) {
+      other.trapCd = REOWN_CD;
+      ball.owner = null;
+      ball.freeCd = 0.05;
+      ball.lastTouch = dueler;
+      ball.vx = dueler.vx * 0.7 + ux * (TOUCH_V * 0.65);
+      ball.vy = dueler.vy * 0.7 + uy * (TOUCH_V * 0.65);
+      ball.vz = 10;
+      sfx('bounce', 0.65);
+    }
+  }
+  dueler.duelT = 0;
+}
+
+function tryPokeKick(p) {
+  if (state !== 'play' || p.isGK || p.pokeT <= 0 || ball.z > CHEST_H) return false;
+  const d = Math.hypot(ball.x - p.x, ball.y - p.y);
+  if (d > POKE_REACH) return false;
+  if (ball.owner) {
+    if (ball.owner.side === p.side || (ball.owner.isGK && ball.owner.gkHoldT > 0)) return false;
+    if (d > Math.hypot(ball.owner.x - p.x, ball.owner.y - p.y) + 12) return false;
+  }
+  const am = Math.hypot(p.aimX, p.aimY);
+  let fx, fy;
+  if (am > 0.1) {
+    fx = p.aimX / am; fy = p.aimY / am;
+  } else if (d > 1) {
+    fx = (ball.x - p.x) / d; fy = (ball.y - p.y) / d;
+  } else {
+    fx = attackDir[p.side]; fy = 0;
+  }
+  if (ball.owner) {
+    ball.owner.trapCd = REOWN_CD;
+    ball.owner = null;
+    releaseBall(p, fx * PASS_V * 0.92, fy * PASS_V * 0.92, 32, 0, -2);
+  } else {
+    releaseBall(p, fx * PASS_V * 1.08, fy * PASS_V * 1.08, ball.z > FOOT_H ? 24 : 36, 0, -2);
+  }
+  if (goalBoundKick(p.side, ball.x, ball.y, ball.vx, ball.vy)) {
+    matchStats.shots[p.side]++;
+    ball.shotSide = p.side;
+  }
+  p.pokeT = 0;
+  setPose(p, 'kick');
+  return true;
+}
+
 function act(teamIdx, kind, power = 0, curve = 0) {
   if (state === 'setpiece' && setpiece && setpiece.side === teamIdx) {
     takeSetpiece(kind); return;
@@ -323,6 +382,23 @@ function act(teamIdx, kind, power = 0, curve = 0) {
   if (kind === 'tackle') {
     if (ball.owner !== p && p.tackleCd <= 0) {
       p.tackleT = TACKLE_T; p.tackleCd = 0.85;
+    }
+  } else if (kind === 'duel') {
+    if (ball.owner !== p && p.duelCd <= 0) {
+      p.duelT = DUEL_T; p.duelCd = 0.55;
+      p.blockT = Math.max(p.blockT, BLOCK_T);
+      const am = Math.hypot(p.aimX, p.aimY);
+      const ux = am > 0.1 ? p.aimX / am : attackDir[p.side];
+      const uy = am > 0.1 ? p.aimY / am : 0;
+      p.vx += ux * 55; p.vy += uy * 55;
+      const sp = Math.hypot(p.vx, p.vy);
+      if (sp > P_MAX) { p.vx = p.vx / sp * P_MAX; p.vy = p.vy / sp * P_MAX; }
+    }
+  } else if (kind === 'poke') {
+    if (ball.owner !== p && p.pokeCd <= 0) {
+      p.pokeT = POKE_T; p.pokeCd = 0.42;
+      setPose(p, 'kick');
+      tryPokeKick(p);
     }
   } else if (canBufferKick(p)) {
     if (kind === 'pass') { p.actPass = 0.38; p.kickPower = power; p.kickCurve = curve; }

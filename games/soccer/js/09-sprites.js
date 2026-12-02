@@ -89,7 +89,7 @@ function playerPose(p) {
   if (p.poseT > 0) return p.pose;
   if (p.isGK && (p.gkClaim || p.gkHoldT > 0)) return 'gk-claim';
   if (p.tackleT > 0) return 'tackle';
-  if (p.blockT > 0) return 'block';
+  if (p.blockT > 0 || p.duelT > 0) return 'block';
   if (p.shootHeld) return 'charge';
   const sp = Math.hypot(p.vx, p.vy);
   if (sp < SPEED_WALK * 0.45) return 'idle';

@@ -250,8 +250,8 @@ function initTeamUi() {
 
 // ── 시작 ───────────────────────────────────────────────────────────
 const HOWTO = isTouch
-  ? '공을 잡거나 받기 직전에 <span class="keys">슛</span>·<span class="keys">패스</span>를 미리 눌러 원터치로 연결할 수 있습니다.<br>패스 버튼을 길게 누르면 띄우는 크로스, 스틱 세기가 걷기부터 스프린트까지 속도를 정합니다.'
-  : '<span class="keys">WASD/방향키</span> 이동·조준 · <span class="keys">E/I/;</span> 스프린트 · <span class="keys">C/U/\'</span> 걷기<br><span class="keys">Space/J/Enter</span> 슛·원터치(수비 시 태클) · <span class="keys">K/\\</span> 패스(수비 시 전환) · <span class="keys">L/]</span> 크로스·로빙 · <span class="keys">Q/[</span> 전환<br>길게 눌러 세기를 조절하고, 충전 중 방향을 꺾으면 감아차기(커브)가 걸립니다.';
+  ? '스틱으로 이동·조준, 3버튼은 공 소유 여부에 따라 바뀝니다.<br>공격: <span class="keys">땅볼</span>(낮은 패스) · <span class="keys">로빙</span>(띄우는 패스) · <span class="keys">슛</span> &nbsp;|&nbsp; 수비: <span class="keys">몸싸움</span> · <span class="keys">발차기</span> · <span class="keys">태클</span>'
+  : '<span class="keys">방향키(↑↓←→)</span> 이동·조준 (3버튼 조작)<br>공 소유 시: <span class="keys">A</span> 낮은 패스(깔아 차기) · <span class="keys">S</span> 띄우는 패스 · <span class="keys">D</span> 슛 (길게 눌러 세기, 꺾어 커브)<br>공 없을 때: <span class="keys">A</span> 몸싸움 · <span class="keys">S</span> 발로 차기 · <span class="keys">D</span> 태클';
 
 function showTitle() {
   state = 'title';

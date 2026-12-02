@@ -202,6 +202,7 @@ function buildTeams() {
         ? R_PLAYER * GK_REACH_MUL * (.82 + stats.keeping / 99 * .30) : R_PLAYER,
       x:0, y:0, vx:0, vy:0,
       kickCd:0, trapCd:0, tackleCd:0, tackleT:0, blockT:0, headCd:0,
+      duelCd:0, duelT:0, pokeCd:0, pokeT:0,
       dribbleTouchCd:0, gkHoldT:0,
       actShoot:0, actPass:0, actThrough:0, shootHeld:false, shootCharge:0,
       chargeAimX:attackDir[side], chargeAimY:0, kickPower:0, kickCurve:0, gkClaim:false,
@@ -225,6 +226,7 @@ function resetPositions(kickSide) {
     const h = homePos(p);
     p.x = h.x; p.y = h.y; p.vx = p.vy = 0;
     p.kickCd = p.trapCd = p.tackleCd = p.tackleT = p.blockT = p.headCd = 0;
+    p.duelCd = p.duelT = p.pokeCd = p.pokeT = 0;
     p.dribbleTouchCd = p.gkHoldT = 0;
     p.actShoot = p.actPass = p.actThrough = 0;
     p.shootHeld = false; p.shootCharge = 0;

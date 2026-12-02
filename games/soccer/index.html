@@ -121,9 +121,11 @@
     height:calc(var(--charge, 0) * 100%);
     background:currentColor; opacity:.42;
   }
-  #shoot { right:18px; bottom:18px; width:82px; height:82px; font-size:15px; }
-  #pass  { right:106px; bottom:40px; width:66px; height:66px; font-size:13px;
+  #shoot { right:18px; bottom:24px; width:78px; height:78px; font-size:14.5px; }
+  #pass  { right:112px; bottom:18px; width:64px; height:64px; font-size:12.5px;
            border-color:var(--gold); background:rgba(242,206,122,.18); color:var(--gold); }
+  #lob   { right:92px; bottom:94px; width:64px; height:64px; font-size:12.5px;
+           border-color:#7CEBD0; background:rgba(124,235,208,.16); color:#7CEBD0; }
   .actbtn:active { filter:brightness(1.5); }
   .actbtn.held { transform:scale(.94); filter:brightness(1.45); }
 </style>
@@ -147,7 +149,8 @@
 
   <div id="touch">
     <div id="stick"><div id="knob"></div></div>
-    <button id="pass" class="actbtn">패스</button>
+    <button id="pass" class="actbtn">땅볼</button>
+    <button id="lob" class="actbtn">로빙</button>
     <button id="shoot" class="actbtn">슛</button>
   </div>
 
@@ -203,17 +206,17 @@
 
 <!-- 코드는 js/ 로 나눠져 있다. 클래식 <script> 라 전역 스코프를 공유하므로
      로드 순서가 곧 의존 순서다. 순서를 바꾸면 const 가 TDZ 로 터진다. -->
-<script src="js/01-core.js?v=5d150431"></script>
-<script src="js/02-teams.js?v=5d150431"></script>
-<script src="js/03-competition.js?v=5d150431"></script>
-<script src="js/04-physics.js?v=5d150431"></script>
-<script src="js/05-ball.js?v=5d150431"></script>
-<script src="js/06-contact.js?v=5d150431"></script>
-<script src="js/07-ai.js?v=5d150431"></script>
-<script src="js/08-loop.js?v=5d150431"></script>
-<script src="js/09-sprites.js?v=5d150431"></script>
-<script src="js/10-draw.js?v=5d150431"></script>
-<script src="js/11-hud.js?v=5d150431"></script>
-<script src="js/12-practice.js?v=5d150431"></script>
+<script src="js/01-core.js?v=8fb5e99d"></script>
+<script src="js/02-teams.js?v=8fb5e99d"></script>
+<script src="js/03-competition.js?v=8fb5e99d"></script>
+<script src="js/04-physics.js?v=8fb5e99d"></script>
+<script src="js/05-ball.js?v=8fb5e99d"></script>
+<script src="js/06-contact.js?v=8fb5e99d"></script>
+<script src="js/07-ai.js?v=8fb5e99d"></script>
+<script src="js/08-loop.js?v=8fb5e99d"></script>
+<script src="js/09-sprites.js?v=8fb5e99d"></script>
+<script src="js/10-draw.js?v=8fb5e99d"></script>
+<script src="js/11-hud.js?v=8fb5e99d"></script>
+<script src="js/12-practice.js?v=8fb5e99d"></script>
 </body>
 </html>

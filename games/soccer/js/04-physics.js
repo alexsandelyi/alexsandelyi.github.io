@@ -73,6 +73,7 @@ const TACKLE_TRIGGER = 32, SHOT_BLOCK_REACH = 36;
 // 태클·블록이 유지되는 시간. 09-sprites.js 가 프레임을 고를 때도 쓰므로
 // 리터럴로 흩뿌리지 않는다.
 const TACKLE_T = 0.22, BLOCK_T = 0.25;
+const DUEL_T = 0.28, POKE_T = 0.18, POKE_REACH = R_PLAYER + R_BALL + 16;
 // 조작 대상이 **자동으로** 바뀐 뒤 다시 안 바꾸는 시간. 수동 전환(`[`)의
 // 1.2초보다 짧다 — 공을 놓쳤을 때 따라붙는 건 빨라야 하기 때문이다.
 const AUTO_SWITCH_LOCK = 0.45;
@@ -125,6 +126,10 @@ function movePlayer(p, ax, ay, dt, maxSpeed = P_MAX) {
   if (p.tackleCd > 0) p.tackleCd -= dt;
   if (p.tackleT > 0) p.tackleT -= dt;
   if (p.blockT > 0) p.blockT -= dt;
+  if (p.duelCd > 0) p.duelCd -= dt;
+  if (p.duelT > 0) p.duelT -= dt;
+  if (p.pokeCd > 0) p.pokeCd -= dt;
+  if (p.pokeT > 0) p.pokeT -= dt;
   if (p.headCd > 0) p.headCd -= dt;
   if (p.dribbleTouchCd > 0) p.dribbleTouchCd -= dt;
   if (p.actShoot > 0) p.actShoot -= dt;

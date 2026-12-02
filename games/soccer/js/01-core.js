@@ -178,15 +178,16 @@ function applyFieldTransform() {
 }
 
 // ── 입력 ───────────────────────────────────────────────────────────
+// 화살표 키 이동 + 3버튼(A/S/D):
+//   공 소유 시: A 낮은 패스(깔아 차기) · S 높은 패스(띄워 차기) · D 슛
+//   무소유 시:  A 몸싸움 · S 발로 차기 · D 태클
 const keys = Object.create(null);
-const SHOOT_KEYS = { Enter:true, Space:true, KeyJ:true };
-const SWITCH_KEYS = { BracketLeft:true, KeyQ:true };
-// 킥 충전 시간. shootCharge 와 같은 1.05초를 쓴다.
 const KICK_CHARGE_MS = 1050;
-const PASS_KEYS = {
-  Backslash:[0, 'pass'], KeyK:[0, 'pass'],
-  BracketRight:[0, 'through'], KeyL:[0, 'through']
+const ACTION_KEYS = {
+  KeyA: { kick:'pass', defend:'duel' },
+  KeyS: { kick:'through', defend:'poke' }
 };
+const SHOOT_KEYS = { KeyD:true };
 const holdStart = Object.create(null);
 const holdAim = Object.create(null);
 const holdPower = (t0) =>
@@ -210,61 +211,60 @@ function humanChargeInfo() {
   }
   for (const code in holdStart) {
     if (holdStart[code] > 0) {
-      const pk = PASS_KEYS[code];
+      const ak = ACTION_KEYS[code];
       const a0 = holdAim[code] || [p.aimX, p.aimY];
       return {
-        kind:pk ? pk[1] : 'pass', power:holdPower(holdStart[code]),
+        kind:ak ? ak.kick : 'pass', power:holdPower(holdStart[code]),
         curve:aimBend(a0[0], a0[1], p.aimX, p.aimY)
       };
     }
   }
   if (passHeld) {
-    const held = performance.now() - passHoldTimer;
     return {
-      kind:held >= 420 ? 'through' : 'pass',
-      power:Math.max(0, Math.min(1, held / KICK_CHARGE_MS)), curve:0
+      kind:passHeldKind,
+      power:holdPower(passHoldTimer),
+      curve:aimBend(passHoldAim[0], passHoldAim[1], p.aimX, p.aimY)
     };
   }
   return null;
 }
 
 addEventListener('keydown', e => {
-  if (e.repeat) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   keys[e.code] = true;
-  // Shift 는 쓰지 않는다 — Windows 고정 키가 5회 연타를 가로채 창을 띄운다.
-  if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',
-       'Backslash','BracketRight','BracketLeft','Quote','Semicolon'].includes(e.code))
+  if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
     e.preventDefault();
-  if (SHOOT_KEYS[e.code]) beginAction(0);          // 슛·원터치 (수비 시 태클)
-  if (SWITCH_KEYS[e.code]) act(0, 'switch');
-  // 패스·로빙은 뗄 때 발사한다. 누른 길이가 세기·거리를 정한다.
-  if (PASS_KEYS[e.code]) {
-    const pk = PASS_KEYS[e.code];
-    const oppOwns = state === 'play' && ball.owner && ball.owner.side !== pk[0];
-    if (pk[1] === 'pass' && oppOwns) {
-      act(pk[0], 'switch');
-    } else {
-      const p = ctrl[pk[0]];
-      holdStart[e.code] = performance.now();
-      holdAim[e.code] = p ? [p.aimX, p.aimY] : [1, 0];
-    }
+  if (SHOOT_KEYS[e.code]) { beginAction(0); return; }
+  const ak = ACTION_KEYS[e.code];
+  if (!ak) return;
+  if (state === 'setpiece' && setpiece && setpiece.side === 0) {
+    act(0, ak.kick, ak.kick === 'through' ? 0.6 : 0.45);
+    return;
+  }
+  const p = ctrl[0];
+  if (state === 'play' && p && ball.owner === p) {
+    holdStart[e.code] = performance.now();
+    holdAim[e.code] = [p.aimX, p.aimY];
+  } else {
+    act(0, ak.defend);
   }
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
   if (SHOOT_KEYS[e.code]) endAction(0);
-  const pk = PASS_KEYS[e.code];
-  if (pk && holdStart[e.code]) {
-    const p = ctrl[pk[0]];
+  const ak = ACTION_KEYS[e.code];
+  if (ak && holdStart[e.code]) {
+    const p = ctrl[0];
     const a0 = holdAim[e.code] || (p ? [p.aimX, p.aimY] : [1, 0]);
     const curve = p ? aimBend(a0[0], a0[1], p.aimX, p.aimY) : 0;
-    act(pk[0], pk[1], holdPower(holdStart[e.code]), curve);
+    if (p && ball.owner === p) act(0, ak.kick, holdPower(holdStart[e.code]), curve);
     holdStart[e.code] = 0;
   }
 });
 addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
   for (const k in holdStart) holdStart[k] = 0;
+  passHeld = false;
   endAction(0);
 });
 
@@ -305,6 +305,7 @@ touchLayer.addEventListener('pointerup', endStick);
 touchLayer.addEventListener('pointercancel', endStick);
 const shootBtn = document.getElementById('shoot');
 const passBtn = document.getElementById('pass');
+const lobBtn = document.getElementById('lob');
 shootBtn.addEventListener('pointerdown', e => {
   e.preventDefault(); shootBtn.setPointerCapture(e.pointerId);
   shootBtn.classList.add('held'); beginAction(0);
@@ -315,21 +316,39 @@ shootBtn.addEventListener('pointerup', e => {
 shootBtn.addEventListener('pointercancel', () => {
   shootBtn.classList.remove('held'); endAction(0);
 });
-let passHoldTimer = 0, passHeld = false;
-passBtn.addEventListener('pointerdown', e => {
-  e.preventDefault(); passBtn.setPointerCapture(e.pointerId);
-  passBtn.classList.add('held');
-  passHoldTimer = performance.now(); passHeld = true;
-});
-passBtn.addEventListener('pointerup', e => {
-  e.preventDefault(); passBtn.classList.remove('held'); passHeld = false;
-  const p = ctrl[0];
-  const oppOwns = ball.owner && ball.owner.side !== 0;
-  const canKick = p && (ball.owner === p || (!oppOwns && Math.hypot(ball.x - p.x, ball.y - p.y) < 180));
-  const held = performance.now() - passHoldTimer;
-  act(0, canKick ? (held >= 420 ? 'through' : 'pass') : 'switch',
-    Math.max(0, Math.min(1, held / KICK_CHARGE_MS)));
-});
-passBtn.addEventListener('pointercancel', () => {
-  passBtn.classList.remove('held'); passHeld = false;
-});
+let passHoldTimer = 0, passHeld = false, passHeldKind = 'pass', passHoldAim = [1, 0];
+function bindTouchAction(btn, kickKind, defendKind) {
+  btn.addEventListener('pointerdown', e => {
+    e.preventDefault(); btn.setPointerCapture(e.pointerId);
+    btn.classList.add('held');
+    if (state === 'setpiece' && setpiece && setpiece.side === 0) {
+      act(0, kickKind, kickKind === 'through' ? 0.6 : 0.45);
+      return;
+    }
+    const p = ctrl[0];
+    if (state === 'play' && p && ball.owner === p) {
+      passHoldTimer = performance.now();
+      passHeld = true;
+      passHeldKind = kickKind;
+      passHoldAim = [p.aimX, p.aimY];
+    } else {
+      act(0, defendKind);
+    }
+  });
+  btn.addEventListener('pointerup', e => {
+    e.preventDefault(); btn.classList.remove('held');
+    if (!passHeld || passHeldKind !== kickKind) return;
+    passHeld = false;
+    const p = ctrl[0];
+    if (p && ball.owner === p) {
+      const curve = aimBend(passHoldAim[0], passHoldAim[1], p.aimX, p.aimY);
+      act(0, kickKind, holdPower(passHoldTimer), curve);
+    }
+  });
+  btn.addEventListener('pointercancel', () => {
+    btn.classList.remove('held');
+    if (passHeld && passHeldKind === kickKind) passHeld = false;
+  });
+}
+bindTouchAction(passBtn, 'pass', 'duel');
+bindTouchAction(lobBtn, 'through', 'poke');
