@@ -204,7 +204,7 @@ function showTitle() {
 
 for (const b of document.querySelectorAll('.lvl'))
   b.addEventListener('click', () => selectLevel(+b.dataset.lvl));
-document.getElementById('btn1p').addEventListener('click', () => startMatch('1p'));
+document.getElementById('btn1p').addEventListener('click', () => startMatch('1p', true));
 document.getElementById('btnHome').addEventListener('click', showTitle);
 // 화살표로 감싸 호출 시점에 찾는다 — startPractice 는 12-practice.js 에 있어
 // 이 파일이 로드될 때는 아직 없다 (클래식 스크립트는 파일 단위 호이스팅).

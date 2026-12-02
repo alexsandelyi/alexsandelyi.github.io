@@ -223,8 +223,10 @@ function homePos(p) {
 
 function resetPositions(kickSide) {
   for (const side of [0, 1]) for (const p of teams[side]) {
-    const h = homePos(p);
-    p.x = h.x; p.y = h.y; p.vx = p.vy = 0;
+    // 킥오프는 양 팀 모두 자기 진영 반코트 안에만 배치한다.
+    const kx = p.isGK ? p.hx : Math.min(0.465, 0.08 + p.hx * 0.58);
+    const nx = attackDir[side] === 1 ? kx : 1 - kx;
+    p.x = nx * FW; p.y = p.hy * FH; p.vx = p.vy = 0;
     p.kickCd = p.trapCd = p.tackleCd = p.tackleT = p.blockT = p.headCd = 0;
     p.duelCd = p.duelT = p.pokeCd = p.pokeT = 0;
     p.dribbleTouchCd = p.gkHoldT = 0;
@@ -233,10 +235,23 @@ function resetPositions(kickSide) {
     p.chargeAimX = attackDir[side]; p.chargeAimY = 0;
     p.kickPower = 0; p.kickCurve = 0; p.gkClaim = false;
     p.pose = 'idle'; p.poseT = 0;      // stride 는 그대로 둔다 — 걸음 위상뿐이다
-    // 킥오프: 공을 넣는 팀만 센터서클 안으로 한 명 들여보낸다
+    // 킥오프: 공을 차는 팀 1명만 센터 스폿 뒤에 두고 나머지는 자기 진영(+상대는 서클 밖)에 둔다.
     if (p.role === 'FW' && p.no === 9 && side === kickSide) {
-      p.x = FW / 2 - attackDir[side] * R_PLAYER * 2;
+      p.x = FW / 2 - attackDir[side] * (R_PLAYER + R_BALL + 8);
       p.y = FH / 2;
+      p.aimX = -attackDir[side]; p.aimY = 0;
+    } else {
+      p.x = attackDir[side] === 1
+        ? Math.min(FW / 2 - R_PLAYER * 3, p.x)
+        : Math.max(FW / 2 + R_PLAYER * 3, p.x);
+      if (side !== kickSide) {
+        const dx = p.x - FW / 2, dy = p.y - FH / 2, minR = CIRCLE_R + R_PLAYER * 2;
+        if (Math.hypot(dx, dy) < minR) {
+          const outX = Math.sqrt(Math.max(0, minR * minR - dy * dy)) + 2;
+          p.x = FW / 2 - attackDir[side] * outX;
+        }
+      }
+      p.aimX = attackDir[side]; p.aimY = 0;
     }
   }
   ball.x = ball.prevX = FW / 2; ball.y = ball.prevY = FH / 2;
@@ -250,7 +265,7 @@ function resetPositions(kickSide) {
   ctrlLock[0] = ctrlLock[1] = 0;
 }
 
-function startMatch(m) {
+function startMatch(m, withKickoff = false) {
   mode = m;
   score[0] = score[1] = 0;
   matchStats.shots.fill(0); matchStats.onTarget.fill(0);
@@ -266,7 +281,8 @@ function startMatch(m) {
   attackDir[0] = 1; attackDir[1] = -1; setpiece = null; offside = null;
   buildTeams();
   resetPositions(0);
-  state = 'play';
+  if (withKickoff) beginSetpiece('kickoff', 0, { x:FW / 2, y:FH / 2 });
+  else state = 'play';
   document.getElementById('overlay').classList.add('hidden');
   document.getElementById('nameAway').textContent = TEAM_DEFS[selectedTeams[1]].name;
   document.getElementById('nameHome').textContent = TEAM_DEFS[selectedTeams[0]].name;

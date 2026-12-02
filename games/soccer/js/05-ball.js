@@ -211,11 +211,16 @@ function beginSetpiece(type, side, spot) {
   ball.shotSide = -1; ball.shotCounted = ball.blockCounted = ball.headShot = false;
   ball.x = ball.prevX = Math.max(0, Math.min(FW, spot.x));
   ball.y = ball.prevY = Math.max(0, Math.min(FH, spot.y));
-  let taker = null, bd = Infinity;
-  for (const p of teams[side]) {
-    if (p.isGK && type !== 'goalkick') continue;
-    const d = Math.hypot(p.x - ball.x, p.y - ball.y);
-    if (d < bd) { bd = d; taker = p; }
+  let taker = type === 'kickoff'
+    ? teams[side].find(p => p.role === 'FW' && p.no === 9) || null
+    : null;
+  if (!taker) {
+    let bd = Infinity;
+    for (const p of teams[side]) {
+      if (p.isGK && type !== 'goalkick') continue;
+      const d = Math.hypot(p.x - ball.x, p.y - ball.y);
+      if (d < bd) { bd = d; taker = p; }
+    }
   }
   if (!taker) taker = teams[side][0];
   const inwardX = ball.x < FW / 2 ? 1 : -1, inwardY = ball.y < FH / 2 ? 1 : -1;
@@ -224,6 +229,7 @@ function beginSetpiece(type, side, spot) {
   taker.x = Math.max(R_PLAYER, Math.min(FW - R_PLAYER, ball.x + ox));
   taker.y = Math.max(R_PLAYER, Math.min(FH - R_PLAYER, ball.y + oy));
   taker.vx = taker.vy = 0;
+  if (type === 'kickoff') { taker.aimX = -attackDir[side]; taker.aimY = 0; }
   if (type === 'throw') {
     for (const sidePlayers of teams) for (const p of sidePlayers) {
       if (p !== taker) p.y = Math.max(120, Math.min(FH - 120, p.y));
@@ -233,6 +239,16 @@ function beginSetpiece(type, side, spot) {
     if (type === 'penalty' && p.isGK) {
       p.x = attackDir[p.side] === 1 ? R_PLAYER : FW - R_PLAYER;
       p.y = FH / 2; p.vx = p.vy = 0; continue;
+    }
+    if (type === 'kickoff') {
+      // 킥오프 수비 팀은 자기 진영이면서 센터서클 밖에만 둔다.
+      const minR = CIRCLE_R + R_PLAYER * 2, dy = p.y - ball.y;
+      const inOwnHalf = (p.x - ball.x) * attackDir[p.side] <= -R_PLAYER * 2;
+      if (!inOwnHalf || Math.hypot(p.x - ball.x, dy) < minR) {
+        const outX = Math.sqrt(Math.max(0, minR * minR - dy * dy)) + 2;
+        p.x = Math.max(R_PLAYER, Math.min(FW - R_PLAYER, ball.x - attackDir[p.side] * outX));
+      }
+      continue;
     }
     const dx = p.x - ball.x, dy = p.y - ball.y, d = Math.hypot(dx, dy);
     if (d < CIRCLE_R && d > 0) {
@@ -244,6 +260,8 @@ function beginSetpiece(type, side, spot) {
   }
   setpiece = { type, side, spot:{ x:ball.x, y:ball.y }, taker,
     timer:SET_WAIT[type] || 1, ready:false, auto:3 };
+  ctrl[0] = side === 0 ? taker : nearestToBall(0, null);
+  ctrlLock[0] = 0.6;
   state = 'setpiece';
 }
 
@@ -306,9 +324,11 @@ function takeSetpiece(kind = 'pass') {
   if (!setpiece) return;
   const s = setpiece, p = s.taker;
   let tx, ty, v, lift = 0, spinZ = 0, spinTop = 0;
-  const needsTarget = s.type === 'kickoff' || (s.type === 'free' && kind !== 'shoot');
-  const target = needsTarget ? passTarget(p, kind === 'through') : null;
-  const isShot = s.type === 'penalty' || kind === 'shoot';
+  const target = s.type === 'kickoff'
+    ? teams[s.side].filter(t => t !== p && !t.isGK && (t.x - ball.x) * attackDir[s.side] < -10)
+        .sort((a, b) => Math.hypot(a.x - ball.x, a.y - ball.y) - Math.hypot(b.x - ball.x, b.y - ball.y))[0] || null
+    : (s.type === 'free' && kind !== 'shoot' ? passTarget(p, kind === 'through') : null);
+  const isShot = s.type === 'penalty' || (kind === 'shoot' && s.type !== 'kickoff');
   if (s.type === 'penalty') {
     const a = aimAt(s.side, p); tx = a.x; ty = a.y; v = SHOOT_V;
     spinTop = 6;
@@ -326,9 +346,9 @@ function takeSetpiece(kind = 'pass') {
     ty = FH / 2 + (Math.random() * 2 - 1) * 320; v = 520;
     spinTop = -4;
   } else if (s.type === 'kickoff') {
-    const mate = target || teams[s.side].find(t => t !== p && !t.isGK);
-    tx = mate ? mate.x : p.x + attackDir[s.side] * 300;
-    ty = mate ? mate.y : p.y; v = 240;
+    const mate = target || teams[s.side].find(t => t !== p && !t.isGK && (t.x - ball.x) * attackDir[s.side] < 0);
+    tx = mate ? mate.x : ball.x - attackDir[s.side] * 240;
+    ty = mate ? mate.y : ball.y; v = 240;
   } else if (target && kind !== 'shoot') {
     tx = target.x + (kind === 'through' ? attackDir[s.side] * 130 : 0);
     ty = target.y; v = PASS_V * 0.9;
@@ -349,13 +369,15 @@ function takeSetpiece(kind = 'pass') {
   ball.z = 0; ball.vz = lift;
   ball.spinZ = spinZ; ball.spinTop = spinTop;
   sfx('kick', Math.max(0.3, Math.min(1, v / SHOOT_V)));
-  const goalBound = goalBoundKick(p.side, ball.x, ball.y, ball.vx, ball.vy);
+  const goalBound = s.type !== 'kickoff' && goalBoundKick(p.side, ball.x, ball.y, ball.vx, ball.vy);
   ball.shotSide = isShot || goalBound ? p.side : -1;
   ball.shotCounted = ball.blockCounted = false;
   if (isShot || goalBound) matchStats.shots[p.side]++;
   if (matchStats.events.length < 20)
     matchStats.events.push({ event:'kick', type:s.type, vx:Math.round(ball.vx), vy:Math.round(ball.vy) });
-  p.kickCd = 0.3; setpiece = null; state = 'play';
+  p.kickCd = 0.3;
+  if (s.type === 'kickoff') p.trapCd = Math.max(p.trapCd, 0.55);
+  setpiece = null; state = 'play';
 }
 
 function stepSetpiece(dt) {
