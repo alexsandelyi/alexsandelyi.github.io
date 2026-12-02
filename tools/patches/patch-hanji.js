@@ -66,15 +66,14 @@ const CSS = `
 /* body 는 여전히 옛 청자색(#152528)이라, 지면이 비는 자리마다 어두운
    색이 드러난다. 오버스크롤·짧은 페이지·뷰포트 불일치에서 보인다.
    테마 색도 밝은 쪽으로 알려 주소창 톤이 어긋나지 않게 한다. */
-html,body{background:#F4EFE4 !important}
+html,body{background:#F9F9F7 !important}
 .ilb-root{--border-subtle:#A69A87 !important}
 
 /* ── 지면: 한지 텍스처 ────────────────────────────────────────────
    900px 그대로 반복한다. 축소하면 결이 뭉쳐 선처럼 보인다.
-   무손실 WebP 다 — PNG 2.5MB 를 907KB 로 줄였고 픽셀은 완전히 같다.
-   손실 압축은 q95 에서도 청색 채널의 결이 11% 평탄해져 쓰지 않았다. */
+   백한지(평균 #F9F9F7) 900×900 심리스 WebP. */
 .ilb-root{
-  background-color:#F4EFE4 !important;
+  background-color:#F9F9F7 !important;
   background-image:url("assets/texture/hanji.webp") !important;
   background-repeat:repeat !important;
   background-size:900px 900px !important;
@@ -308,16 +307,31 @@ function main() {
   let tpl = JSON.parse(json);
 
   if (tpl.includes(MARK)) {
-    console.log('이미 적용돼 있습니다.');
-    if (check) return;
-    throw new Error('중복 적용을 막습니다. 재생성된 원본에서 다시 돌리세요');
-  }
-  if (check) { console.log('아직 적용되지 않았습니다.'); return; }
+    const oldMeta = '<meta name="theme-color" content="#F4EFE4">';
+    const oldBody = 'html,body{background:#F4EFE4 !important}';
+    const oldRoot = 'background-color:#F4EFE4 !important;';
+    const needsWhiteUpdate = tpl.includes(oldMeta) || tpl.includes(oldBody) || tpl.includes(oldRoot);
+    if (!needsWhiteUpdate) {
+      console.log('이미 적용돼 있습니다.');
+      if (check) return;
+      throw new Error('중복 적용을 막습니다. 재생성된 원본에서 다시 돌리세요');
+    }
+    if (check) {
+      console.log('백한지 배경색(#F9F9F7) 업데이트가 아직 적용되지 않았습니다.');
+      process.exitCode = 1;
+      return;
+    }
+    if (tpl.includes(oldMeta)) tpl = sub(tpl, oldMeta, '<meta name="theme-color" content="#F9F9F7">', 'theme-color 백한지');
+    if (tpl.includes(oldBody)) tpl = sub(tpl, oldBody, 'html,body{background:#F9F9F7 !important}', 'body 백한지');
+    if (tpl.includes(oldRoot)) tpl = sub(tpl, oldRoot, 'background-color:#F9F9F7 !important;', 'root 백한지');
+  } else {
+    if (check) { console.log('아직 적용되지 않았습니다.'); return; }
 
-  tpl = sub(tpl, OLD_MOUNT, NEW_MOUNT, '팔레트 cheongja→hanji');
-  tpl = sub(tpl, OLD_FONTS, NEW_FONTS, '폰트·액센트 변수');
-  const META = '<meta name="theme-color" content="#F4EFE4">';
-  tpl = sub(tpl, '</head>', META + FONT_LINKS + CSS + '</head>', '폰트 링크와 테마 CSS');
+    tpl = sub(tpl, OLD_MOUNT, NEW_MOUNT, '팔레트 cheongja→hanji');
+    tpl = sub(tpl, OLD_FONTS, NEW_FONTS, '폰트·액센트 변수');
+    const META = '<meta name="theme-color" content="#F9F9F7">';
+    tpl = sub(tpl, '</head>', META + FONT_LINKS + CSS + '</head>', '폰트 링크와 테마 CSS');
+  }
 
   // JSON.stringify 결과를 인라인 <script> 에 그대로 넣으면 </script> 에서
   // 파서가 조기 종료해 번들이 깨진다. </ 를 반드시 이스케이프한다.
