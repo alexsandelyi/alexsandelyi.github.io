@@ -1,0 +1,1173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일빵 — 댕댕이와 함께 Android 앱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#F9F9F7;
+    --surface:#FFFFFF;
+    --surface-soft:#FCFAF6;
+    --cream:#FFF8EE;
+    --ink:#0E0C0B;
+    --body:#4A3F36;
+    --muted:#7B6E60;
+    --line:#A69A87;
+    --line-soft:rgba(166,154,135,.40);
+    --gold:#8E5F06;
+    --gold-soft:#F5EBD2;
+    --coral:#E85D4C;
+    --coral-hover:#D44B3A;
+    --coral-soft:rgba(232,93,76,.10);
+    --mint:#1E9E89;
+    --mint-soft:rgba(30,158,137,.11);
+    --shadow-sm:0 2px 12px rgba(14,12,11,.05);
+    --shadow-md:0 12px 28px rgba(14,12,11,.08);
+    --shadow-lg:0 20px 44px rgba(14,12,11,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    min-height:100dvh;
+    background-color:var(--bg);
+    color:var(--ink);
+    font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-y:auto;
+    scroll-behavior:smooth;
+  }
+  body{
+    background-image:
+      radial-gradient(62% 34% at 15% 0%, rgba(232,93,76,.08), transparent 70%),
+      radial-gradient(58% 36% at 88% 4%, rgba(30,158,137,.08), transparent 72%),
+      url("../../assets/texture/hanji.webp");
+    background-repeat:no-repeat, no-repeat, repeat;
+    background-size:100% 540px, 100% 540px, 900px 900px;
+    padding:clamp(24px,4.5vw,56px) clamp(16px,4vw,44px) clamp(44px,6vw,72px);
+  }
+  img{display:block;max-width:100%;height:auto;}
+  a{color:inherit;}
+
+  .wrap{
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    word-break:keep-all;
+  }
+
+  /* ── Hero Section ── */
+  .hero{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:28px;
+    padding:clamp(24px,3.6vw,40px);
+    background:linear-gradient(155deg, rgba(255,255,255,.96) 0%, rgba(255,248,238,.94) 100%);
+    border:1px solid var(--line-soft);
+    border-radius:26px;
+    box-shadow:var(--shadow-md);
+    position:relative;
+    overflow:hidden;
+  }
+  .hero::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:4px;
+    background:linear-gradient(90deg,var(--coral) 0%, #F5B325 50%, var(--mint) 100%);
+  }
+  @media (min-width:920px){
+    .hero{
+      grid-template-columns:1.08fr .92fr;
+      align-items:center;
+      gap:36px;
+    }
+  }
+
+  .hero-brand{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    margin-bottom:16px;
+  }
+  .app-icon{
+    width:64px;
+    height:64px;
+    border-radius:18px;
+    box-shadow:0 8px 20px rgba(232,93,76,.22);
+    flex:0 0 auto;
+    background:#fff;
+  }
+  .badge{
+    display:inline-flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    padding:6px 12px;
+    border-radius:999px;
+    background:var(--cream);
+    border:1px solid rgba(232,93,76,.28);
+    color:var(--coral-hover);
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.06em;
+  }
+  .hero h1{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:700;
+    font-size:clamp(32px,4.5vw,48px);
+    line-height:1.12;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .hero-sub{
+    margin-top:14px;
+    font-size:clamp(15.5px,1.9vw,17.5px);
+    line-height:1.72;
+    color:var(--body);
+  }
+
+  .hero-actions{
+    margin-top:24px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:12px;
+  }
+  .btn-download{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    padding:14px 24px;
+    border-radius:999px;
+    background:var(--coral);
+    color:#FFFFFF;
+    text-decoration:none;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:15.5px;
+    font-weight:700;
+    box-shadow:0 10px 24px rgba(232,93,76,.28);
+    transition:transform .2s cubic-bezier(.16,.84,.36,1), background .2s ease, box-shadow .2s ease;
+  }
+  .btn-download:hover{
+    background:var(--coral-hover);
+    transform:translateY(-2px);
+    box-shadow:0 14px 28px rgba(232,93,76,.34);
+  }
+  .btn-download:active{transform:scale(.98);}
+  .btn-download svg{width:19px;height:19px;flex:0 0 auto;}
+  .btn-size{
+    font-size:12.5px;
+    font-weight:500;
+    padding:2px 8px;
+    border-radius:999px;
+    background:rgba(255,255,255,.22);
+    white-space:nowrap;
+    flex:0 0 auto;
+  }
+  @media (max-width:440px){
+    .btn-download{
+      width:100%;
+      padding:13px 16px;
+      gap:8px;
+      font-size:14.5px;
+    }
+    .btn-size{font-size:11.5px;padding:2px 7px;}
+  }
+
+  .btn-ghost{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:12px 16px;
+    border-radius:999px;
+    background:var(--surface);
+    border:1px solid var(--line-soft);
+    color:var(--ink);
+    text-decoration:none;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:14px;
+    font-weight:500;
+    transition:border-color .18s ease,color .18s ease,background .18s ease;
+  }
+  .btn-ghost:hover{
+    border-color:var(--mint);
+    color:var(--mint);
+    background:#FFFFFF;
+  }
+
+  .apk-meta{
+    margin-top:16px;
+    padding:12px 14px;
+    border-radius:14px;
+    background:rgba(249,249,247,.88);
+    border:1px solid var(--line-soft);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 12px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .sha-wrap{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:0;
+    max-width:100%;
+  }
+  .sha-code{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:11.5px;
+    color:var(--body);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    max-width:260px;
+  }
+  .copy-btn{
+    appearance:none;
+    border:1px solid var(--line-soft);
+    background:#FFFFFF;
+    color:var(--body);
+    border-radius:999px;
+    padding:4px 10px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:500;
+    cursor:pointer;
+    flex:0 0 auto;
+    transition:border-color .18s ease,color .18s ease;
+  }
+  .copy-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+  .hero-banner-card{
+    border-radius:18px;
+    overflow:hidden;
+    border:1px solid var(--line-soft);
+    box-shadow:var(--shadow-lg);
+    background:#FFF8EE;
+  }
+  .hero-banner-card img{
+    width:100%;
+    aspect-ratio:1024 / 500;
+    object-fit:cover;
+  }
+  .hero-banner-note{
+    padding:10px 14px;
+    background:#FFFFFF;
+    border-top:1px solid var(--line-soft);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .hero-banner-note strong{color:var(--mint);font-weight:700;}
+
+  /* ── 4 Pillars Stats Bar ── */
+  .pillars{
+    margin-top:22px;
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:12px;
+  }
+  @media (min-width:780px){
+    .pillars{grid-template-columns:repeat(4,minmax(0,1fr));}
+  }
+  .pillar{
+    padding:18px 18px 16px;
+    background:rgba(255,255,255,.92);
+    border:1px solid var(--line-soft);
+    border-radius:18px;
+    box-shadow:var(--shadow-sm);
+  }
+  .pillar-val{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:20px;
+    font-weight:700;
+    color:var(--ink);
+    letter-spacing:-.02em;
+  }
+  .pillar:nth-child(1) .pillar-val{color:var(--mint);}
+  .pillar:nth-child(2) .pillar-val{color:var(--coral);}
+  .pillar:nth-child(3) .pillar-val{color:var(--gold);}
+  .pillar:nth-child(4) .pillar-val{color:#5A4B8A;}
+  .pillar-desc{
+    margin-top:5px;
+    font-size:13.5px;
+    line-height:1.5;
+    color:var(--muted);
+  }
+
+  /* ── Section Headings ── */
+  .section{
+    margin-top:clamp(38px,5.5vw,56px);
+  }
+  .sec-head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:10px 20px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--ink);
+    margin-bottom:24px;
+  }
+  .sec-kicker{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--gold);
+    margin-bottom:6px;
+  }
+  .sec-head h2{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:300;
+    font-size:clamp(26px,3.2vw,36px);
+    line-height:1.15;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .sec-note{
+    font-size:14px;
+    color:var(--muted);
+  }
+
+  /* ── 6 Feature Showcases ── */
+  .features{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:20px;
+  }
+  @media (min-width:860px){
+    .features{grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
+  .feature-card{
+    background:linear-gradient(180deg,#FFFFFF 0%,#FCFAF6 100%);
+    border:1px solid var(--line-soft);
+    border-radius:22px;
+    padding:24px;
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:18px;
+  }
+  .feature-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .feature-num{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.12em;
+    color:var(--coral);
+    background:var(--coral-soft);
+    padding:4px 10px;
+    border-radius:999px;
+  }
+  .feature-tag{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:500;
+    color:var(--mint);
+    background:var(--mint-soft);
+    padding:4px 10px;
+    border-radius:999px;
+  }
+  .feature-card h3{
+    margin-top:12px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:20px;
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.02em;
+    color:var(--ink);
+  }
+  .feature-card p{
+    margin-top:8px;
+    font-size:15px;
+    line-height:1.68;
+    color:var(--body);
+  }
+  .feature-bullets{
+    margin-top:10px;
+    list-style:none;
+    display:grid;
+    gap:6px;
+    font-size:14px;
+    color:var(--body);
+  }
+  .feature-bullets li{
+    position:relative;
+    padding-left:16px;
+    line-height:1.55;
+  }
+  .feature-bullets li::before{
+    content:"•";
+    position:absolute;
+    left:2px;
+    color:var(--coral);
+    font-weight:700;
+  }
+
+  /* Clean Device Screen Frame */
+  .screen-stage{
+    background:var(--cream);
+    border:1px solid rgba(166,154,135,.32);
+    border-radius:16px;
+    padding:14px;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:center;
+    gap:12px;
+  }
+  .phone-frame{
+    background:#191512;
+    padding:6px;
+    border-radius:16px;
+    box-shadow:0 10px 22px rgba(14,12,11,.14);
+    max-width:100%;
+    overflow:hidden;
+  }
+  .phone-frame img{
+    border-radius:11px;
+    max-height:260px;
+    width:auto;
+    object-fit:contain;
+    background:#fff;
+  }
+  .phone-frame.wide img{
+    max-height:210px;
+  }
+
+  /* Interactive 30-Color Theme Preview */
+  .theme-box{
+    background:var(--cream);
+    border:1px solid rgba(166,154,135,.34);
+    border-radius:16px;
+    padding:16px;
+  }
+  .theme-preview{
+    display:grid;
+    grid-template-columns:46px 1fr;
+    border-radius:12px;
+    overflow:hidden;
+    border:1px solid rgba(14,12,11,.10);
+    background:#FFFFFF;
+    margin-bottom:14px;
+  }
+  .theme-rail{
+    background:#7C98AB;
+    padding:10px 6px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    transition:background .2s ease;
+  }
+  .theme-dot-avatar{
+    width:26px;height:26px;border-radius:999px;
+    background:#FFFFFF;
+    border:2px solid #E85D4C;
+  }
+  .theme-rail-ico{
+    width:20px;height:6px;border-radius:999px;
+    background:rgba(255,255,255,.78);
+  }
+  .theme-content{
+    padding:12px 14px;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .theme-label{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .theme-chip{
+    display:inline-block;
+    padding:3px 9px;
+    border-radius:999px;
+    font-size:11.5px;
+    font-weight:700;
+    color:#FFFFFF;
+    background:#E85D4C;
+    align-self:flex-start;
+  }
+  .swatches{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .swatch{
+    appearance:none;
+    width:28px;
+    height:28px;
+    border-radius:999px;
+    border:2px solid rgba(255,255,255,.95);
+    box-shadow:0 0 0 1px rgba(14,12,11,.18);
+    cursor:pointer;
+    transition:transform .16s ease, box-shadow .16s ease;
+  }
+  .swatch:hover{transform:scale(1.12);}
+  .swatch.is-active{
+    box-shadow:0 0 0 2px var(--ink);
+    transform:scale(1.1);
+  }
+
+  /* ── 60 Breed Puzzle Preview Gallery ── */
+  .dog-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+  }
+  @media (min-width:740px){
+    .dog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+  }
+  .dog-card{
+    background:#FFFFFF;
+    border:1px solid var(--line-soft);
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:var(--shadow-sm);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .dog-card:hover{
+    transform:translateY(-3px);
+    box-shadow:var(--shadow-md);
+  }
+  .dog-card img{
+    width:100%;
+    aspect-ratio:440 / 520;
+    object-fit:cover;
+  }
+  .dog-cap{
+    padding:12px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+  }
+  .dog-name{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .dog-en{
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  /* ── Install Guide & Notes ── */
+  .install-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:16px;
+  }
+  @media (min-width:820px){
+    .install-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  }
+  .step-card{
+    background:#FFFFFF;
+    border:1px solid var(--line-soft);
+    border-radius:18px;
+    padding:22px 20px;
+    box-shadow:var(--shadow-sm);
+  }
+  .step-badge{
+    display:inline-block;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.1em;
+    color:var(--mint);
+    background:var(--mint-soft);
+    padding:4px 10px;
+    border-radius:999px;
+    margin-bottom:10px;
+  }
+  .step-card h3{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:17px;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:8px;
+  }
+  .step-card p{
+    font-size:14.5px;
+    line-height:1.65;
+    color:var(--body);
+  }
+
+  .notice-box{
+    margin-top:18px;
+    padding:20px 22px;
+    border-radius:18px;
+    background:rgba(255,248,238,.92);
+    border:1px solid rgba(142,95,6,.28);
+    display:grid;
+    gap:8px;
+    font-size:14px;
+    line-height:1.68;
+    color:var(--body);
+  }
+  .notice-box strong{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    color:var(--gold);
+  }
+
+  /* ── Bottom CTA & Footer ── */
+  .bottom-cta{
+    margin-top:34px;
+    padding:28px 24px;
+    border-radius:22px;
+    background:linear-gradient(135deg,#FFFFFF 0%,#FFF5EA 100%);
+    border:1px solid var(--line-soft);
+    box-shadow:var(--shadow-sm);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:18px;
+  }
+  .bottom-cta h3{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:21px;
+    font-weight:700;
+    color:var(--ink);
+  }
+  .bottom-cta p{
+    margin-top:4px;
+    font-size:14.5px;
+    color:var(--body);
+  }
+
+  .colophon{
+    margin-top:28px;
+    padding-top:16px;
+    border-top:1px solid var(--line-soft);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px 18px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .policy-links{
+    display:flex;
+    flex-wrap:wrap;
+    gap:14px;
+  }
+  .policy-links a{
+    text-decoration:none;
+    border-bottom:1px solid var(--line-soft);
+    padding-bottom:1px;
+  }
+  .policy-links a:hover{
+    color:var(--coral);
+    border-bottom-color:var(--coral);
+  }
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:22px;
+    transform:translate(-50%,16px);
+    background:var(--ink);
+    color:#FFFFFF;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    padding:10px 18px;
+    border-radius:999px;
+    box-shadow:0 10px 26px rgba(14,12,11,.24);
+    opacity:0;
+    pointer-events:none;
+    z-index:20;
+    transition:opacity .2s ease, transform .2s ease;
+    white-space:nowrap;
+  }
+  .toast.is-show{
+    opacity:1;
+    transform:translate(-50%,0);
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    html,body{scroll-behavior:auto;}
+    .btn-download,.btn-ghost,.dog-card,.swatch,.toast,.theme-rail{
+      transition:none !important;
+    }
+    .btn-download:hover,.dog-card:hover{transform:none;}
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero" aria-label="댕댕이와 함께 앱 소개 및 다운로드">
+      <div>
+        <div class="hero-brand">
+          <img class="app-icon" src="img/app-icon.webp" alt="댕댕이와 함께 앱 아이콘" width="192" height="192">
+          <span class="badge">ANDROID APP · v1.0.1 · 무료 · 광고 포함</span>
+        </div>
+        <h1>댕댕이와 함께</h1>
+        <p class="hero-sub">
+          반려견과의 하루하루를 사진·영상 일기장으로 차곡차곡.<br>
+          Android Paging3 라이브러리 기반의 쾌적한 피드로 수많은 사진과 영상을 눈에 보기 쉽게 저장·관리하고, 강아지별 캘린더 알람·618종 견종 사전·60종 직소 퍼즐까지 오직 내 폰 안에 안전하게 담아두세요.
+        </p>
+
+        <div class="hero-actions">
+          <a
+            class="btn-download"
+            data-apk-link
+            href="https://github.com/alexsandelyi/alexsandelyi.github.io/releases/download/petsdog-v1.0.1/petsdog-v1.0.1.apk"
+            download="petsdog-v1.0.1.apk"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Android APK 다운로드</span>
+            <span class="btn-size">133.54 MB</span>
+          </a>
+          <a class="btn-ghost" href="#install">설치 방법 보기</a>
+          <a class="btn-ghost" href="#features">기능 살펴보기</a>
+        </div>
+
+        <div class="apk-meta">
+          <span>Android 8.0+ (API 26) · 서명 릴리즈 APK · v1.0.1 (build 3)</span>
+          <div class="sha-wrap">
+            <span class="sha-code" title="SHA-256: 3D88E40ECA6843214DBC7EBBC36784951D25BD101A8607D6868068FCE267D557">SHA-256: 3D88E40ECA68…D557</span>
+            <button type="button" class="copy-btn" data-copy="3D88E40ECA6843214DBC7EBBC36784951D25BD101A8607D6868068FCE267D557">해시 복사</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-banner-card">
+        <img src="img/hero-banner.webp" alt="댕댕이와 함께 — 반려견과의 따뜻한 추억을 모아 기록·일정·퍼즐까지 내 폰 안에 안전하게" width="1024" height="500">
+        <div class="hero-banner-note">
+          <span>외부 서버 저장 없음 · 내 폰 안의 프라이빗 앨범</span>
+          <strong>인앱결제 없음</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Pillars -->
+    <section class="pillars" aria-label="핵심 특징 요약">
+      <div class="pillar">
+        <div class="pillar-val">Paging3 사진 일기장</div>
+        <p class="pillar-desc">수많은 사진·영상도 끊김 없이 눈에 보기 쉽게 저장·탐색하는 하루하루 일기 피드</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-val">100% 온디바이스 보안</div>
+        <p class="pillar-desc">외부 서버 전송 없이 SQLCipher·Android Keystore로 내 폰에만 안전 보관</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-val">618종 견종 사전</div>
+        <p class="pillar-desc">한글·영문·초성 검색과 원산지 국기 필터, 위키백과 바로 연결</p>
+      </div>
+      <div class="pillar">
+        <div class="pillar-val">60종 퍼즐 · 30색 테마</div>
+        <p class="pillar-desc">즉석 촬영·60종 직소 퍼즐과 30가지 컬러·글꼴 커스텀</p>
+      </div>
+    </section>
+
+    <!-- 6 Features -->
+    <section id="features" class="section" aria-label="주요 기능 소개">
+      <header class="sec-head">
+        <div>
+          <div class="sec-kicker">FEATURES · INSIDE THE APP</div>
+          <h2>앱 안의 모든 기능을 미리 만나보세요</h2>
+        </div>
+        <span class="sec-note">실제 앱 화면과 내장 리소스 기반</span>
+      </header>
+
+      <div class="features">
+        <!-- 01 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">01</span>
+              <span class="feature-tag">MAIN FEATURE · PAGING3 DIARY</span>
+            </div>
+            <h3>Paging3 기반 하루하루 사진·영상 일기장</h3>
+            <p>
+              반려견과 함께한 매일의 사진, 영상, 짧은 일기를 날짜별 타임라인으로 눈에 보기 쉽게 정리합니다. Android Jetpack Paging3 라이브러리로 필요한 분량만 효율적으로 불러와, 기록이 오래 쌓여도 끊김 없이 빠르고 쾌적하게 사진과 일기를 관리할 수 있습니다.
+            </p>
+            <ul class="feature-bullets">
+              <li>Jetpack Paging3 + Room DB 연동으로 수많은 사진·영상 일기도 끊김 없는 부드러운 스크롤</li>
+              <li>카메라 촬영·갤러리 첨부·전체화면 보기·원할 때만 간편 SNS 공유 지원</li>
+              <li>여러 마리 반려견 등록 및 좌측 사이드 레일에서 강아지별 일기장 원터치 전환</li>
+            </ul>
+          </div>
+          <div class="screen-stage">
+            <div class="phone-frame">
+              <img src="img/screen-feed.webp" alt="Paging3 기반 하루하루 사진·영상 일기장 피드 화면" loading="lazy">
+            </div>
+            <div class="phone-frame wide">
+              <img src="img/screen-start.webp" alt="댕댕이와 함께 시작 화면 — 새로 시작하기 및 백업 파일에서 복원" loading="lazy">
+            </div>
+          </div>
+        </article>
+
+        <!-- 02 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">02</span>
+              <span class="feature-tag">JIGSAW PUZZLE</span>
+            </div>
+            <h3>60가지 견종 &amp; 즉석 촬영 직소 퍼즐</h3>
+            <p>
+              카메라로 방금 찍은 내 반려견 사진이나 앱에 내장된 60가지 견종 일러스트로 부드러운 터치감의 직소 퍼즐을 즐길 수 있습니다.
+            </p>
+            <ul class="feature-bullets">
+              <li>정답 위치 근처 자석 스냅 효과 &amp; 조각 확대 보기</li>
+              <li>플레이 도중 진행 상황 저장 후 언제든 이어하기 지원</li>
+            </ul>
+          </div>
+          <div class="screen-stage">
+            <div class="phone-frame">
+              <img src="img/screen-puzzle-play.webp" alt="직소 퍼즐 플레이 화면" loading="lazy">
+            </div>
+            <div class="phone-frame">
+              <img src="img/screen-puzzle-done.webp" alt="직소 퍼즐 완성 축하 화면" loading="lazy">
+            </div>
+          </div>
+        </article>
+
+        <!-- 03 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">03</span>
+              <span class="feature-tag">CALENDAR &amp; ALARM</span>
+            </div>
+            <h3>반려견별 캘린더 &amp; 정확한 스케줄 알람</h3>
+            <p>
+              산책, 미용, 동물병원 예약, 심장사상충 약 복용일까지 강아지마다 일정을 독립적으로 관리하고 정해진 시각에 알림으로 받아보세요.
+            </p>
+            <ul class="feature-bullets">
+              <li>2024~2030년 한국 공휴일 내장 및 일별 일정 개수 표시</li>
+              <li>지난 일정 일괄 삭제 및 알림 터치 시 해당 날짜로 바로 이동</li>
+            </ul>
+          </div>
+          <div class="screen-stage">
+            <div class="phone-frame">
+              <img src="img/screen-schedule-input.webp" alt="캘린더 일정 및 알람 등록 화면" loading="lazy">
+            </div>
+            <div class="phone-frame">
+              <img src="img/screen-schedule-list.webp" alt="날짜별 스케줄 목록 및 수정·삭제 화면" loading="lazy">
+            </div>
+          </div>
+        </article>
+
+        <!-- 04 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">04</span>
+              <span class="feature-tag">BREED DICTIONARY</span>
+            </div>
+            <h3>618종 견종 사전 (초성·원산지 필터)</h3>
+            <p>
+              우리 주변의 618가지 강아지 품종 이름과 영문명, 원산지 국기를 오프라인에서도 빠르게 찾아보고 카드를 눌러 위키백과에서 자세한 정보를 확인할 수 있습니다.
+            </p>
+            <ul class="feature-bullets">
+              <li>한글·영문·초성(예: “ㅈㄷ” → 진돗개)·혼합 검색 지원</li>
+              <li>원산지 칩 다중 선택 및 길게 눌러 단독 필터링</li>
+            </ul>
+          </div>
+          <div class="screen-stage">
+            <div class="phone-frame wide">
+              <img src="img/screen-breed.webp" alt="618종 견종 사전 초성 검색 화면" loading="lazy">
+            </div>
+          </div>
+        </article>
+
+        <!-- 05 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">05</span>
+              <span class="feature-tag">ENCRYPTED BACKUP</span>
+            </div>
+            <h3>SQLCipher 암호화 &amp; <code>.pdbk</code> 백업·복원</h3>
+            <p>
+              앱 데이터베이스는 Android Keystore 기반 암호화로 보호되며, 비밀번호가 적용된 자체 <code>.pdbk</code> 단일 컨테이너 파일로 안전하게 백업하고 복원할 수 있습니다.
+            </p>
+            <ul class="feature-bullets">
+              <li>백업 파일 외부 폴더 복사 및 포어그라운드 안전 복원(롤백 지원)</li>
+              <li>기간·프로필별 사진/영상 AES 암호화 ZIP 또는 무압축 폴더 추출</li>
+            </ul>
+          </div>
+          <div class="screen-stage">
+            <div class="phone-frame wide">
+              <img src="img/screen-backup.webp" alt="백업 비밀번호 설정 다이얼로그 화면" loading="lazy">
+            </div>
+          </div>
+        </article>
+
+        <!-- 06 -->
+        <article class="feature-card">
+          <div>
+            <div class="feature-top">
+              <span class="feature-num">06</span>
+              <span class="feature-tag">CUSTOMIZATION</span>
+            </div>
+            <h3>30가지 테마 컬러 &amp; 글꼴·저장 한도 설정</h3>
+            <p>
+              좌측 사이드 레일 배경색과 버튼 강조색을 30가지 팔레트 중에서 자유롭게 고르고, 화면 글꼴과 피드 저장공간 한도(500MB~15GB)까지 직접 맞춤 설정하세요.
+            </p>
+            <ul class="feature-bullets">
+              <li>블루그레이·세이지그린·라벤더·로즈핑크·카라멜·민트·골드 등 30색</li>
+              <li>배터리 최적화 안내·상세 사용 매뉴얼·외부 파일 관리 내장</li>
+            </ul>
+          </div>
+          <div class="theme-box">
+            <div class="theme-preview">
+              <div id="preview-rail" class="theme-rail" aria-hidden="true">
+                <span id="preview-avatar" class="theme-dot-avatar"></span>
+                <span class="theme-rail-ico"></span>
+                <span class="theme-rail-ico"></span>
+                <span class="theme-rail-ico"></span>
+              </div>
+              <div class="theme-content">
+                <div class="theme-label">미리보기: <span id="theme-name">블루 그레이</span></div>
+                <span id="preview-chip" class="theme-chip">사이드 레일 테마 적용됨</span>
+              </div>
+            </div>
+            <div class="swatches" role="group" aria-label="앱 테마 색상 미리보기 선택">
+              <button type="button" class="swatch is-active" style="background:#7C98AB" data-rail="#7C98AB" data-accent="#E85D4C" data-name="블루 그레이" aria-label="블루 그레이"></button>
+              <button type="button" class="swatch" style="background:#7F9F8A" data-rail="#7F9F8A" data-accent="#D44B3A" data-name="세이지 그린" aria-label="세이지 그린"></button>
+              <button type="button" class="swatch" style="background:#A593B8" data-rail="#A593B8" data-accent="#8E5F06" data-name="라벤더" aria-label="라벤더"></button>
+              <button type="button" class="swatch" style="background:#D88FA0" data-rail="#D88FA0" data-accent="#C2185B" data-name="로즈 핑크" aria-label="로즈 핑크"></button>
+              <button type="button" class="swatch" style="background:#C2986B" data-rail="#C2986B" data-accent="#8E5F06" data-name="카라멜" aria-label="카라멜"></button>
+              <button type="button" class="swatch" style="background:#6CB4B8" data-rail="#6CB4B8" data-accent="#1E7A6D" data-name="민트" aria-label="민트"></button>
+              <button type="button" class="swatch" style="background:#D4AC5A" data-rail="#D4AC5A" data-accent="#8E5F06" data-name="골드" aria-label="골드"></button>
+              <button type="button" class="swatch" style="background:#4A4A4A" data-rail="#4A4A4A" data-accent="#E85D4C" data-name="차콜" aria-label="차콜"></button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 60-Breed Puzzle Illustration Preview -->
+    <section class="section" aria-label="앱 내장 60종 퍼즐 일러스트 미리보기">
+      <header class="sec-head">
+        <div>
+          <div class="sec-kicker">60 BREED ILLUSTRATIONS</div>
+          <h2>앱에 기본 내장된 60가지 견종 퍼즐 미리보기</h2>
+        </div>
+        <span class="sec-note">오프라인에서도 바로 퍼즐 플레이 가능</span>
+      </header>
+
+      <div class="dog-grid">
+        <figure class="dog-card">
+          <img src="img/dogs/bichon_frise.webp" alt="비숑 프리제 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">비숑 프리제</span>
+            <span class="dog-en">Bichon Frise</span>
+          </figcaption>
+        </figure>
+        <figure class="dog-card">
+          <img src="img/dogs/cocker_spaniel.webp" alt="코커 스패니얼 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">코커 스패니얼</span>
+            <span class="dog-en">Cocker Spaniel</span>
+          </figcaption>
+        </figure>
+        <figure class="dog-card">
+          <img src="img/dogs/pomeranian.webp" alt="포메라니안 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">포메라니안</span>
+            <span class="dog-en">Pomeranian</span>
+          </figcaption>
+        </figure>
+        <figure class="dog-card">
+          <img src="img/dogs/welsh_corgi.webp" alt="웰시 코기 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">웰시 코기</span>
+            <span class="dog-en">Welsh Corgi</span>
+          </figcaption>
+        </figure>
+        <figure class="dog-card">
+          <img src="img/dogs/golden_retriever.webp" alt="골든 리트리버 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">골든 리트리버</span>
+            <span class="dog-en">Golden Retriever</span>
+          </figcaption>
+        </figure>
+        <figure class="dog-card">
+          <img src="img/dogs/jindo.webp" alt="진돗개 퍼즐 일러스트" width="440" height="587" loading="lazy">
+          <figcaption class="dog-cap">
+            <span class="dog-name">진돗개</span>
+            <span class="dog-en">Korean Jindo</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- Install Guide & Notes -->
+    <section id="install" class="section" aria-label="Android APK 설치 가이드">
+      <header class="sec-head">
+        <div>
+          <div class="sec-kicker">INSTALL GUIDE</div>
+          <h2>Android APK 설치 방법</h2>
+        </div>
+        <span class="sec-note">Android 8.0 (Oreo) 이상 지원</span>
+      </header>
+
+      <div class="install-grid">
+        <div class="step-card">
+          <span class="step-badge">STEP 01</span>
+          <h3>APK 파일 다운로드</h3>
+          <p>상단 또는 하단의 <strong>Android APK 다운로드</strong> 버튼을 눌러 <code>petsdog-v1.0.1.apk</code> 파일을 기기에 저장하세요.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">STEP 02</span>
+          <h3>설치 권한 허용</h3>
+          <p>내려받은 APK 파일을 누르면 나오는 안내창에서 브라우저 또는 파일 앱의 <strong>출처를 알 수 없는 앱 허용</strong>을 켜주세요.</p>
+        </div>
+        <div class="step-card">
+          <span class="step-badge">STEP 03</span>
+          <h3>설치 완료 후 바로 시작</h3>
+          <p>설치를 눌러 완료한 뒤 앱을 열고, 우리 강아지 이름과 프로필 사진을 등록하거나 기존 <code>.pdbk</code> 백업 파일로 복원하세요.</p>
+        </div>
+      </div>
+
+      <div class="notice-box">
+        <div><strong>권장 환경 및 유의사항</strong></div>
+        <div>• 원활한 사진·영상 기록과 60종 퍼즐 리소스 구동을 위해 <strong>500MB 이상의 여유 저장공간</strong>을 권장합니다.</div>
+        <div>• 모든 데이터는 사용자 기기 내부에만 저장되므로, 앱 삭제·기기 변경 전 <strong>설정 &gt; 백업 하기</strong>로 <code>.pdbk</code> 파일을 외부 폴더에 꼭 보관하세요.</div>
+        <div>• 본 앱은 인앱결제가 없는 무료 앱이며 배너·네이티브 광고를 포함합니다. 스케줄 알람을 받으려면 알림 및 <strong>알람 및 리마인더</strong> 권한을 허용해 주세요.</div>
+      </div>
+    </section>
+
+    <!-- Bottom CTA -->
+    <section class="bottom-cta" aria-label="하단 다운로드 바로가기">
+      <div>
+        <h3>우리 댕댕이의 소중한 하루를 담아보세요</h3>
+        <p>서명된 공식 릴리즈 APK · v1.0.1 (build 3) · 133.54 MB</p>
+      </div>
+      <a
+        class="btn-download"
+        data-apk-link
+        href="https://github.com/alexsandelyi/alexsandelyi.github.io/releases/download/petsdog-v1.0.1/petsdog-v1.0.1.apk"
+        download="petsdog-v1.0.1.apk"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>Android APK 다운로드</span>
+      </a>
+    </section>
+
+    <!-- Colophon -->
+    <footer class="colophon">
+      <div class="policy-links">
+        <a href="https://alexsandelyi.github.io/privacy-policy/privacy-policy.html?v=20260704" target="_blank" rel="noopener noreferrer">개인정보처리방침</a>
+        <a href="https://alexsandelyi.github.io/privacy-policy/terms-of-service.html?v=20260704" target="_blank" rel="noopener noreferrer">이용약관</a>
+      </div>
+      <span>댕댕이와 함께 v1.0.1 · 일빵 (IlBBANG)</span>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      // 로컬 테스트 환경에서는 tmp에 빌드된 로컬 APK로 연결하고, 배포 환경에서는 GitHub Releases URL을 유지한다.
+      var h = location.hostname;
+      if (h === '127.0.0.1' || h === 'localhost') {
+        var links = document.querySelectorAll('[data-apk-link]');
+        for (var i = 0; i < links.length; i++) {
+          links[i].setAttribute('href', '../../tmp/petsdog-v1.0.1.apk');
+        }
+      }
+
+      // 30가지 테마 색상 중 대표 팔레트 미리보기 전환
+      var railEl = document.getElementById('preview-rail');
+      var avatarEl = document.getElementById('preview-avatar');
+      var chipEl = document.getElementById('preview-chip');
+      var nameEl = document.getElementById('theme-name');
+      var swatches = document.querySelectorAll('.swatch');
+      for (var j = 0; j < swatches.length; j++) {
+        swatches[j].addEventListener('click', function () {
+          for (var k = 0; k < swatches.length; k++) swatches[k].classList.remove('is-active');
+          this.classList.add('is-active');
+          var rail = this.getAttribute('data-rail');
+          var accent = this.getAttribute('data-accent');
+          var name = this.getAttribute('data-name');
+          if (railEl && rail) railEl.style.background = rail;
+          if (avatarEl && accent) avatarEl.style.borderColor = accent;
+          if (chipEl && accent) chipEl.style.background = accent;
+          if (nameEl && name) nameEl.textContent = name;
+        });
+      }
+
+      // SHA-256 해시 복사 토스트
+      var toastEl = document.getElementById('toast');
+      var timer = 0;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-show');
+        clearTimeout(timer);
+        timer = setTimeout(function () { toastEl.classList.remove('is-show'); }, 2000);
+      }
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.copy-btn') : null;
+        if (!btn) return;
+        var val = btn.getAttribute('data-copy');
+        if (!val) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(function () {
+            showToast('APK SHA-256 해시를 복사했어요');
+          }).catch(function () {
+            fallbackCopy(val);
+            showToast('APK SHA-256 해시를 복사했어요');
+          });
+        } else {
+          fallbackCopy(val);
+          showToast('APK SHA-256 해시를 복사했어요');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

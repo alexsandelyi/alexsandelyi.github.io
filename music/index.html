@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일빵 — 일빵뮤직</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#F9F9F7;
+    --surface:#FFFFFF;
+    --surface-soft:#FCFAF6;
+    --studio:#1C1917;
+    --studio-panel:#26221F;
+    --studio-line:rgba(255,255,255,.10);
+    --ink:#0E0C0B;
+    --body:#4A3F36;
+    --muted:#7B6E60;
+    --line:#A69A87;
+    --line-soft:rgba(166,154,135,.40);
+    --orange:#E86A17;
+    --orange-hover:#F27C2C;
+    --orange-soft:rgba(232,106,23,.12);
+    --gold:#8E5F06;
+    --gold-soft:#F5EBD2;
+    --leaf:#3E8E41;
+    --shadow-sm:0 2px 10px rgba(14,12,11,.05);
+    --shadow-lg:0 22px 46px rgba(14,12,11,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    min-height:100dvh;
+    background-color:var(--bg);
+    color:var(--ink);
+    font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-y:auto;
+  }
+  body{
+    background-image:
+      radial-gradient(62% 38% at 20% 0%, rgba(232,106,23,.08), transparent 72%),
+      radial-gradient(50% 34% at 85% 4%, rgba(142,95,6,.07), transparent 70%),
+      url("../assets/texture/hanji.webp");
+    background-repeat:no-repeat, no-repeat, repeat;
+    background-size:100% 480px, 100% 480px, 900px 900px;
+    padding:clamp(26px,4.5vw,56px) clamp(16px,4vw,44px) clamp(44px,6vw,72px);
+  }
+
+  .wrap{
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    word-break:keep-all;
+  }
+
+  /* ── Editorial Masthead ── */
+  .masthead{
+    margin-bottom:clamp(24px,3.6vw,36px);
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:5px 12px;
+    border-radius:999px;
+    background:var(--orange-soft);
+    border:1px solid rgba(232,106,23,.26);
+    color:#C4520A;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.10em;
+    margin-bottom:14px;
+  }
+  .eyebrow svg{width:14px;height:14px;flex:0 0 auto;}
+  .masthead-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:12px 24px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--ink);
+  }
+  .masthead-title h1{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:300;
+    font-size:clamp(34px,4.4vw,52px);
+    line-height:1.08;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .masthead-sub{
+    margin-top:10px;
+    font-size:clamp(15px,1.8vw,17px);
+    line-height:1.65;
+    color:var(--body);
+  }
+  .masthead-meta{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--gold);
+    background:var(--gold-soft);
+    border:1px solid rgba(142,95,6,.22);
+    padding:6px 12px;
+    border-radius:999px;
+    white-space:nowrap;
+  }
+
+  /* ── Studio Player Console ── */
+  .console{
+    background:linear-gradient(155deg,#24201E 0%,#171412 100%);
+    color:#FBF8F3;
+    border-radius:24px;
+    padding:clamp(22px,3.2vw,34px);
+    box-shadow:var(--shadow-lg);
+    border:1px solid rgba(255,255,255,.08);
+    display:grid;
+    grid-template-columns:1fr;
+    gap:24px;
+    position:relative;
+    overflow:hidden;
+  }
+  .console::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:4px;
+    background:linear-gradient(90deg,#68B647 0%,var(--orange) 45%,#F5B325 100%);
+  }
+  @media (min-width:820px){
+    .console{
+      grid-template-columns:240px 1fr;
+      align-items:center;
+      gap:32px;
+    }
+  }
+
+  .deck-art{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    padding:20px 16px;
+    border-radius:18px;
+    background:rgba(255,255,255,.04);
+    border:1px solid var(--studio-line);
+  }
+  .disc-wrap{
+    width:136px;
+    height:136px;
+    border-radius:999px;
+    background:radial-gradient(circle at 50% 50%, #3A332F 0%, #1C1816 58%, #0E0C0B 100%);
+    border:3px solid rgba(255,255,255,.12);
+    display:grid;
+    place-items:center;
+    box-shadow:0 12px 26px rgba(0,0,0,.42);
+    position:relative;
+  }
+  .disc-wrap.is-spinning{
+    animation:spin 7s linear infinite;
+  }
+  @keyframes spin{
+    from{transform:rotate(0deg);}
+    to{transform:rotate(360deg);}
+  }
+  .disc-core{
+    width:58px;
+    height:58px;
+    border-radius:999px;
+    background:linear-gradient(145deg,#FF8A33 0%,#E86A17 70%,#B94808 100%);
+    display:grid;
+    place-items:center;
+    box-shadow:inset 0 2px 6px rgba(255,255,255,.35);
+    color:#FFFFFF;
+  }
+  .disc-core svg{width:24px;height:24px;}
+
+  /* 16-step DAW sequencer visual strip */
+  .seq-bars{
+    width:100%;
+    display:grid;
+    grid-template-columns:repeat(16,minmax(0,1fr));
+    gap:3px;
+    padding-top:4px;
+  }
+  .seq-step{
+    height:8px;
+    border-radius:2px;
+    background:rgba(255,255,255,.12);
+    transition:background .15s ease, transform .15s ease;
+  }
+  .seq-step.is-on{background:rgba(232,106,23,.55);}
+  .seq-step.is-accent{background:rgba(104,182,71,.62);}
+  .console.is-playing .seq-step.is-on{
+    animation:pulseBar .9s ease-in-out infinite alternate;
+  }
+  .console.is-playing .seq-step.is-accent{
+    animation:pulseBar .65s ease-in-out infinite alternate;
+  }
+  @keyframes pulseBar{
+    from{opacity:.55;transform:scaleY(.85);}
+    to{opacity:1;transform:scaleY(1.25);}
+  }
+
+  .deck-main{
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .now-top{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 12px;
+  }
+  .daw-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 10px;
+    border-radius:999px;
+    background:rgba(232,106,23,.18);
+    border:1px solid rgba(232,106,23,.45);
+    color:#FFB580;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.06em;
+  }
+  .daw-bpm{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12px;
+    color:rgba(251,248,243,.65);
+  }
+  .now-title{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:clamp(22px,2.8vw,30px);
+    font-weight:700;
+    line-height:1.25;
+    letter-spacing:-.02em;
+    color:#FFFFFF;
+  }
+  .now-sub{
+    font-size:14.5px;
+    line-height:1.6;
+    color:rgba(251,248,243,.74);
+  }
+
+  /* Seek Bar */
+  .seek-row{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    align-items:center;
+    gap:10px;
+  }
+  .time-txt{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12px;
+    color:rgba(251,248,243,.70);
+    min-width:40px;
+  }
+  .time-txt.end{text-align:right;}
+  input[type="range"]{
+    -webkit-appearance:none;
+    appearance:none;
+    width:100%;
+    height:6px;
+    border-radius:999px;
+    background:rgba(255,255,255,.16);
+    outline:none;
+    cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    appearance:none;
+    width:14px;
+    height:14px;
+    border-radius:999px;
+    background:var(--orange);
+    border:2px solid #FFFFFF;
+    cursor:pointer;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:14px;
+    height:14px;
+    border-radius:999px;
+    background:var(--orange);
+    border:2px solid #FFFFFF;
+    cursor:pointer;
+  }
+
+  /* Controls */
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+  }
+  .transport{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .ctrl-btn{
+    appearance:none;
+    width:40px;
+    height:40px;
+    border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);
+    background:rgba(255,255,255,.06);
+    color:#FBF8F3;
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+    transition:background .18s ease,border-color .18s ease,transform .15s ease;
+  }
+  .ctrl-btn:hover{
+    background:rgba(255,255,255,.14);
+    border-color:rgba(255,255,255,.32);
+  }
+  .ctrl-btn:active{transform:scale(.95);}
+  .ctrl-btn.is-active{
+    border-color:var(--orange);
+    color:#FFB580;
+    background:rgba(232,106,23,.18);
+  }
+  .ctrl-btn svg{width:17px;height:17px;}
+
+  .play-btn{
+    appearance:none;
+    width:54px;
+    height:54px;
+    border-radius:999px;
+    border:none;
+    background:linear-gradient(145deg,#FF842E 0%,var(--orange) 100%);
+    color:#FFFFFF;
+    display:grid;
+    place-items:center;
+    cursor:pointer;
+    box-shadow:0 10px 24px rgba(232,106,23,.42);
+    transition:transform .18s ease,filter .18s ease;
+  }
+  .play-btn:hover{transform:scale(1.05);filter:brightness(1.06);}
+  .play-btn:active{transform:scale(.96);}
+  .play-btn svg{width:22px;height:22px;}
+
+  .vol-wrap{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    min-width:130px;
+    max-width:170px;
+    flex:1 1 130px;
+    color:rgba(251,248,243,.75);
+  }
+  .vol-wrap svg{width:16px;height:16px;flex:0 0 auto;}
+
+  /* ── Tracklist ── */
+  .section{
+    margin-top:clamp(30px,4.5vw,44px);
+  }
+  .sec-head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:8px 16px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--ink);
+    margin-bottom:18px;
+  }
+  .sec-kicker{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--gold);
+    margin-bottom:4px;
+  }
+  .sec-head h2{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:300;
+    font-size:clamp(24px,3vw,32px);
+    line-height:1.15;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .sec-note{font-size:13.5px;color:var(--muted);}
+
+  .track-list{
+    display:grid;
+    gap:12px;
+  }
+  .track-item{
+    width:100%;
+    text-align:left;
+    appearance:none;
+    display:grid;
+    grid-template-columns:44px 1fr auto;
+    align-items:center;
+    gap:14px;
+    padding:16px 18px;
+    border-radius:16px;
+    background:linear-gradient(180deg,#FFFFFF 0%,var(--surface-soft) 100%);
+    border:1px solid var(--line-soft);
+    box-shadow:var(--shadow-sm);
+    cursor:pointer;
+    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+  }
+  .track-item.is-pending{
+    border-style:dashed;
+    background:rgba(255,255,255,.72);
+  }
+  .track-item:hover{
+    transform:translateY(-2px);
+    border-color:rgba(232,106,23,.48);
+    box-shadow:0 10px 24px rgba(14,12,11,.08);
+  }
+  .track-item.is-selected{
+    border-color:var(--orange);
+    box-shadow:0 10px 26px rgba(232,106,23,.13);
+  }
+
+  .track-num{
+    width:40px;
+    height:40px;
+    border-radius:12px;
+    background:var(--gold-soft);
+    color:var(--gold);
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:13px;
+    font-weight:700;
+    display:grid;
+    place-items:center;
+  }
+  .track-item.is-selected .track-num{
+    background:var(--orange);
+    color:#FFFFFF;
+  }
+  .track-info{min-width:0;}
+  .track-title{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:16.5px;
+    font-weight:700;
+    color:var(--ink);
+    line-height:1.35;
+  }
+  .track-sub{
+    margin-top:3px;
+    font-size:13.5px;
+    color:var(--muted);
+  }
+  .track-right{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex:0 0 auto;
+  }
+  .track-badge{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.08em;
+    padding:4px 9px;
+    border-radius:999px;
+    background:var(--orange-soft);
+    color:#C4520A;
+    white-space:nowrap;
+  }
+  .track-badge.is-ready{
+    background:rgba(62,142,65,.12);
+    color:#2E7031;
+  }
+  .track-dur{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+
+  /* ── Workflow Cards ── */
+  .workflow{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+  @media (min-width:740px){
+    .workflow{grid-template-columns:repeat(3,minmax(0,1fr));}
+  }
+  .wf-card{
+    background:#FFFFFF;
+    border:1px solid var(--line-soft);
+    border-radius:18px;
+    padding:20px;
+    box-shadow:var(--shadow-sm);
+  }
+  .wf-step{
+    display:inline-block;
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:11.5px;
+    font-weight:700;
+    letter-spacing:.10em;
+    color:#C4520A;
+    background:var(--orange-soft);
+    padding:4px 10px;
+    border-radius:999px;
+    margin-bottom:10px;
+  }
+  .wf-card h3{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:16.5px;
+    font-weight:700;
+    color:var(--ink);
+    margin-bottom:6px;
+  }
+  .wf-card p{
+    font-size:14px;
+    line-height:1.65;
+    color:var(--body);
+  }
+  .wf-card code{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12.5px;
+    background:rgba(166,154,135,.18);
+    padding:1px 5px;
+    border-radius:5px;
+  }
+
+  /* ── Colophon & Toast ── */
+  .colophon{
+    margin-top:32px;
+    padding-top:16px;
+    border-top:1px solid var(--line-soft);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 16px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .colophon b{
+    color:var(--ink);
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:500;
+  }
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:22px;
+    transform:translate(-50%,16px);
+    background:var(--ink);
+    color:#FFFFFF;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    padding:10px 18px;
+    border-radius:999px;
+    box-shadow:0 10px 26px rgba(14,12,11,.24);
+    opacity:0;
+    pointer-events:none;
+    z-index:20;
+    transition:opacity .2s ease,transform .2s ease;
+    white-space:nowrap;
+  }
+  .toast.is-show{opacity:1;transform:translate(-50%,0);}
+
+  @media (max-width:520px){
+    .track-item{
+      grid-template-columns:36px 1fr;
+      gap:10px 12px;
+      padding:14px;
+    }
+    .track-right{
+      grid-column:2;
+      justify-content:space-between;
+    }
+    .track-num{width:36px;height:36px;font-size:12px;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .disc-wrap.is-spinning,.console.is-playing .seq-step{animation:none !important;}
+    .track-item,.ctrl-btn,.play-btn,.toast{transition:none !important;}
+    .track-item:hover,.play-btn:hover{transform:none;}
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <!-- Masthead -->
+    <header class="masthead">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+        <span>ILBBANG · ORIGINAL SOUND</span>
+      </div>
+      <div class="masthead-row">
+        <div class="masthead-title">
+          <h1>일빵뮤직</h1>
+          <p class="masthead-sub">FL Studio로 직접 만드는 일빵의 오리지널 자작곡 공간입니다. 첫 번째 트랙을 준비하고 있어요.</p>
+        </div>
+        <div id="track-count-badge" class="masthead-meta">0 TRACKS · COMING SOON</div>
+      </div>
+    </header>
+
+    <!-- Studio Player Console -->
+    <section id="console" class="console" aria-label="일빵뮤직 플레이어 콘솔">
+      <div class="deck-art">
+        <div id="disc" class="disc-wrap" aria-hidden="true">
+          <div class="disc-core">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/>
+              <circle cx="6" cy="18" r="3"/>
+              <circle cx="18" cy="16" r="3"/>
+            </svg>
+          </div>
+        </div>
+        <div class="seq-bars" aria-hidden="true">
+          <span class="seq-step is-accent"></span>
+          <span class="seq-step"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step"></span>
+          <span class="seq-step is-accent"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step is-accent"></span>
+          <span class="seq-step"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step is-accent"></span>
+          <span class="seq-step"></span>
+          <span class="seq-step is-on"></span>
+          <span class="seq-step"></span>
+        </div>
+      </div>
+
+      <div class="deck-main">
+        <div>
+          <div class="now-top">
+            <span id="now-status" class="daw-pill">FL Studio 작업 예정</span>
+            <span id="now-bpm" class="daw-bpm">MIDI DAW STUDIO</span>
+          </div>
+          <h2 id="now-title" class="now-title">첫 번째 자작곡 (준비 중)</h2>
+          <p id="now-sub" class="now-sub">FL Studio 결제 및 작업 완료 후 음원 파일이 등록될 첫 번째 자리입니다.</p>
+        </div>
+
+        <div class="seek-row">
+          <span id="time-cur" class="time-txt">00:00</span>
+          <input id="seek" type="range" min="0" max="100" value="0" aria-label="재생 위치">
+          <span id="time-dur" class="time-txt end">00:00</span>
+        </div>
+
+        <div class="controls">
+          <div class="transport">
+            <button id="btn-prev" type="button" class="ctrl-btn" title="이전 곡" aria-label="이전 곡">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+            </button>
+            <button id="btn-play" type="button" class="play-btn" title="재생 / 일시정지" aria-label="재생 / 일시정지">
+              <svg id="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="ico-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+            </button>
+            <button id="btn-next" type="button" class="ctrl-btn" title="다음 곡" aria-label="다음 곡">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+            <button id="btn-loop" type="button" class="ctrl-btn" title="반복 재생" aria-label="반복 재생">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="17 1 21 5 17 9"/>
+                <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <polyline points="7 23 3 19 7 15"/>
+                <path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="vol-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <input id="vol" type="range" min="0" max="1" step="0.02" value="0.85" aria-label="음량 조절">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tracklist -->
+    <section class="section" aria-label="자작곡 트랙 목록">
+      <header class="sec-head">
+        <div>
+          <div class="sec-kicker">TRACKLIST</div>
+          <h2>자작곡 트랙 리스트</h2>
+        </div>
+        <span class="sec-note">음원이 등록되면 클릭하여 바로 감상할 수 있습니다</span>
+      </header>
+      <div id="track-list" class="track-list"></div>
+    </section>
+
+    <!-- Studio Workflow -->
+    <section class="section" aria-label="일빵뮤직 제작 및 등록 흐름">
+      <header class="sec-head">
+        <div>
+          <div class="sec-kicker">STUDIO WORKFLOW</div>
+          <h2>FL Studio 작업 &amp; 곡 등록 흐름</h2>
+        </div>
+        <span class="sec-note">미리 만들어 둔 플레이어 틀</span>
+      </header>
+
+      <div class="workflow">
+        <div class="wf-card">
+          <span class="wf-step">01 · COMPOSE</span>
+          <h3>FL Studio 작곡</h3>
+          <p>MIDI 시퀀서, 신시사이저, 드럼 패턴을 조합해 일빵만의 오리지널 트랙을 만듭니다.</p>
+        </div>
+        <div class="wf-card">
+          <span class="wf-step">02 · EXPORT</span>
+          <h3>마스터링 &amp; 내보내기</h3>
+          <p>완성한 곡을 MP3 또는 WAV 파일로 내보내 <code>music/audio/</code> 폴더에 저장합니다.</p>
+        </div>
+        <div class="wf-card">
+          <span class="wf-step">03 · PUBLISH</span>
+          <h3>일빵뮤직 자동 공개</h3>
+          <p><code>music/tracks.js</code> 목록에 곡 정보와 파일 경로를 적으면 이 페이지에서 바로 재생됩니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="colophon">
+      <span>직접 만든 미디 음악을 차곡차곡 채워가는 공간</span>
+      <b>일빵뮤직 (ILBBANG MUSIC)</b>
+    </footer>
+  </main>
+
+  <audio id="audio" preload="metadata"></audio>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="tracks.js"></script>
+  <script>
+    (function () {
+      var tracks = Array.isArray(window.ILBBANG_TRACKS) ? window.ILBBANG_TRACKS : [];
+      var readyTracks = tracks.filter(function (t) { return !!(t && t.src); });
+
+      var countBadge = document.getElementById('track-count-badge');
+      var consoleEl = document.getElementById('console');
+      var discEl = document.getElementById('disc');
+      var statusEl = document.getElementById('now-status');
+      var bpmEl = document.getElementById('now-bpm');
+      var titleEl = document.getElementById('now-title');
+      var subEl = document.getElementById('now-sub');
+      var listEl = document.getElementById('track-list');
+
+      var audio = document.getElementById('audio');
+      var btnPlay = document.getElementById('btn-play');
+      var btnPrev = document.getElementById('btn-prev');
+      var btnNext = document.getElementById('btn-next');
+      var btnLoop = document.getElementById('btn-loop');
+      var icoPlay = document.getElementById('ico-play');
+      var icoPause = document.getElementById('ico-pause');
+      var seek = document.getElementById('seek');
+      var vol = document.getElementById('vol');
+      var timeCur = document.getElementById('time-cur');
+      var timeDur = document.getElementById('time-dur');
+      var toastEl = document.getElementById('toast');
+
+      var activeIdx = 0;
+      var toastTimer = 0;
+      audio.volume = parseFloat(vol.value) || 0.85;
+
+      function fmtTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        var s = Math.floor(sec);
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 2300);
+      }
+
+      function setPlayingUi(playing) {
+        consoleEl.classList.toggle('is-playing', playing);
+        discEl.classList.toggle('is-spinning', playing);
+        icoPlay.style.display = playing ? 'none' : 'block';
+        icoPause.style.display = playing ? 'block' : 'none';
+      }
+
+      function updateHeaderBadge() {
+        if (readyTracks.length > 0) {
+          countBadge.textContent = readyTracks.length + ' TRACKS · NOW STREAMING';
+        } else {
+          countBadge.textContent = '0 TRACKS · COMING SOON';
+        }
+      }
+
+      function selectTrack(idx, autoplay) {
+        if (!tracks.length) return;
+        activeIdx = ((idx % tracks.length) + tracks.length) % tracks.length;
+        var t = tracks[activeIdx];
+        titleEl.textContent = t.title || '제목 없는 트랙';
+        subEl.textContent = t.note || t.subtitle || '';
+        bpmEl.textContent = t.bpm || 'FL Studio MIDI';
+        statusEl.textContent = t.src ? 'FL Studio 자작곡' : 'FL Studio 작업 예정';
+
+        if (t.src) {
+          if (audio.getAttribute('src') !== t.src) {
+            audio.setAttribute('src', t.src);
+            audio.load();
+          }
+          if (autoplay) {
+            audio.play().then(function () {
+              setPlayingUi(true);
+            }).catch(function () {
+              showToast('음원을 불러오는 중 문제가 발생했습니다');
+              setPlayingUi(false);
+            });
+          }
+        } else {
+          audio.pause();
+          audio.removeAttribute('src');
+          setPlayingUi(false);
+          seek.value = 0;
+          timeCur.textContent = '00:00';
+          timeDur.textContent = '00:00';
+          if (autoplay) {
+            showToast('아직 공개된 곡이 없어요 · FL Studio 첫 자작곡을 준비 중입니다');
+          }
+        }
+        renderList();
+      }
+
+      function renderList() {
+        listEl.innerHTML = '';
+        tracks.forEach(function (t, i) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'track-item' +
+            (i === activeIdx ? ' is-selected' : '') +
+            (!t.src ? ' is-pending' : '');
+
+          var num = document.createElement('span');
+          num.className = 'track-num';
+          num.textContent = String(i + 1).padStart(2, '0');
+
+          var info = document.createElement('span');
+          info.className = 'track-info';
+          var tt = document.createElement('div');
+          tt.className = 'track-title';
+          tt.textContent = t.title;
+          var ts = document.createElement('div');
+          ts.className = 'track-sub';
+          ts.textContent = t.subtitle || '';
+          info.appendChild(tt);
+          info.appendChild(ts);
+
+          var right = document.createElement('span');
+          right.className = 'track-right';
+          var badge = document.createElement('span');
+          badge.className = 'track-badge' + (t.src ? ' is-ready' : '');
+          badge.textContent = t.src ? 'PLAYABLE' : 'COMING SOON';
+          var dur = document.createElement('span');
+          dur.className = 'track-dur';
+          dur.textContent = t.duration || '--:--';
+          right.appendChild(badge);
+          right.appendChild(dur);
+
+          btn.appendChild(num);
+          btn.appendChild(info);
+          btn.appendChild(right);
+          btn.addEventListener('click', function () {
+            selectTrack(i, true);
+          });
+          listEl.appendChild(btn);
+        });
+      }
+
+      btnPlay.addEventListener('click', function () {
+        var cur = tracks[activeIdx];
+        if (!cur || !cur.src) {
+          showToast('아직 공개된 곡이 없어요 · FL Studio 첫 자작곡을 준비 중입니다');
+          return;
+        }
+        if (audio.paused) {
+          audio.play().then(function () { setPlayingUi(true); }).catch(function () {});
+        } else {
+          audio.pause();
+          setPlayingUi(false);
+        }
+      });
+
+      btnPrev.addEventListener('click', function () {
+        selectTrack(activeIdx - 1, readyTracks.length > 0);
+      });
+      btnNext.addEventListener('click', function () {
+        selectTrack(activeIdx + 1, readyTracks.length > 0);
+      });
+      btnLoop.addEventListener('click', function () {
+        audio.loop = !audio.loop;
+        btnLoop.classList.toggle('is-active', audio.loop);
+        showToast(audio.loop ? '한 곡 반복을 켰어요' : '반복 재생을 껐어요');
+      });
+
+      vol.addEventListener('input', function () {
+        audio.volume = parseFloat(this.value) || 0;
+      });
+
+      seek.addEventListener('input', function () {
+        if (!isFinite(audio.duration) || audio.duration <= 0) return;
+        audio.currentTime = (parseFloat(this.value) / 100) * audio.duration;
+      });
+
+      audio.addEventListener('loadedmetadata', function () {
+        timeDur.textContent = fmtTime(audio.duration);
+      });
+      audio.addEventListener('timeupdate', function () {
+        if (!isFinite(audio.duration) || audio.duration <= 0) return;
+        timeCur.textContent = fmtTime(audio.currentTime);
+        seek.value = Math.round((audio.currentTime / audio.duration) * 100);
+      });
+      audio.addEventListener('ended', function () {
+        if (audio.loop) return;
+        if (readyTracks.length > 1) {
+          selectTrack(activeIdx + 1, true);
+        } else {
+          setPlayingUi(false);
+        }
+      });
+
+      updateHeaderBadge();
+      selectTrack(0, false);
+    })();
+  </script>
+</body>
+</html>
