@@ -65,8 +65,6 @@ const btnExitRoom = document.getElementById('btn-exit-room');
 const presetGrid = document.getElementById('preset-grid');
 const entryForm = document.getElementById('entry-form');
 const nicknameInput = document.getElementById('nickname-input');
-const joystickEl = document.getElementById('joystick');
-const joystickKnobEl = document.getElementById('joystick-knob');
 
 // Renderer & Scene setup
 const renderer = new THREE.WebGLRenderer({
@@ -103,6 +101,21 @@ const player = new AvatarEntity({
   facingAngle: Math.PI,
 });
 scene.add(player.group);
+
+// Floor ring indicator for 1-finger touch-to-walk destination
+const touchRingGeo = new THREE.RingGeometry(0.24, 0.38, 32);
+const touchRingMat = new THREE.MeshBasicMaterial({
+  color: 0x60a5fa,
+  transparent: true,
+  opacity: 0.78,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const touchRingMesh = new THREE.Mesh(touchRingGeo, touchRingMat);
+touchRingMesh.rotation.x = -Math.PI / 2;
+touchRingMesh.position.y = 0.025;
+touchRingMesh.visible = false;
+scene.add(touchRingMesh);
 
 // Build preset picker cards using front-idle sprite previews
 const presetButtons = new Map();
@@ -154,9 +167,14 @@ const camTargetPos = new THREE.Vector3();
 const camLookAt = new THREE.Vector3(0, 1.25, 2.5);
 
 const keys = new Set();
-const joystickInput = { x: 0, y: 0, pointerId: null };
 const debugInput = { x: 0, y: 0, active: false };
-const orbitDrag = { pointerId: null, lastX: 0, lastY: 0 };
+const activeTouches = new Map();
+const twoFinger = { active: false, midX: 0, midY: 0, dist: 0 };
+const singleTouch = { pointerId: null, startX: 0, startY: 0, startTime: 0, draggingMove: false };
+let suppressSingleTouch = false;
+let touchTarget = null;
+const raycaster = new THREE.Raycaster();
+const ndcPointer = new THREE.Vector2();
 const hoverOrbit = { active: false, lastX: 0, lastY: 0, edgeSpeed: 0 };
 const HOVER_EDGE_ZONE = 0.14;
 
@@ -208,11 +226,13 @@ function clearInputs() {
   keys.clear();
   isWheelHeld = false;
   resetHoverOrbit();
-  orbitDrag.pointerId = null;
-  joystickInput.x = 0;
-  joystickInput.y = 0;
-  joystickInput.pointerId = null;
-  joystickKnobEl.style.transform = 'translate(0px, 0px)';
+  activeTouches.clear();
+  twoFinger.active = false;
+  singleTouch.pointerId = null;
+  singleTouch.draggingMove = false;
+  suppressSingleTouch = false;
+  touchTarget = null;
+  touchRingMesh.visible = false;
 }
 
 function returnToEntry() {
@@ -358,7 +378,59 @@ document.addEventListener('mousemove', (e) => {
   applyMouseLookDelta(dx, dy);
 });
 
-// Mouse click locks pointer if unlocked; hover-orbit fallback + touch/pen drag orbit
+function screenToFloorTarget(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  ndcPointer.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+  ndcPointer.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+  raycaster.setFromCamera(ndcPointer, camera);
+
+  const o = raycaster.ray.origin;
+  const d = raycaster.ray.direction;
+
+  if (d.y < -0.001) {
+    const t = -o.y / d.y;
+    if (t > 0) {
+      const hx = o.x + d.x * t;
+      const hz = o.z + d.z * t;
+      if (Math.hypot(hx, hz) <= WALK_RADIUS) {
+        return { x: hx, z: hz };
+      }
+    }
+  }
+
+  // Tapped on wall or above horizon: project onto inner walk boundary circle
+  const a = d.x * d.x + d.z * d.z;
+  if (a < 1e-6) {
+    return { x: player.position.x, z: player.position.z };
+  }
+  const b = 2 * (o.x * d.x + o.z * d.z);
+  const c = o.x * o.x + o.z * o.z - WALK_RADIUS * WALK_RADIUS;
+  const disc = b * b - 4 * a * c;
+  if (disc >= 0) {
+    const t = (-b + Math.sqrt(disc)) / (2 * a);
+    if (t > 0) {
+      const tx = o.x + d.x * t;
+      const tz = o.z + d.z * t;
+      const r = Math.hypot(tx, tz) || 1;
+      const s = r > WALK_RADIUS ? WALK_RADIUS / r : 1;
+      return { x: tx * s, z: tz * s };
+    }
+  }
+  return { x: player.position.x, z: player.position.z };
+}
+
+function getTwoFingerMetrics() {
+  const iter = activeTouches.values();
+  const a = iter.next().value;
+  const b = iter.next().value;
+  return {
+    midX: (a.x + b.x) * 0.5,
+    midY: (a.y + b.y) * 0.5,
+    dist: Math.hypot(b.x - a.x, b.y - a.y),
+  };
+}
+
+// Mouse click locks pointer if unlocked; touch 1-finger move + 2-finger camera orbit & pinch zoom
 canvas.addEventListener('pointerdown', (e) => {
   if (!isEntered || isMenuOpen) return;
   if (e.pointerType === 'mouse') {
@@ -370,14 +442,30 @@ canvas.addEventListener('pointerdown', (e) => {
     }
     return;
   }
-  if (orbitDrag.pointerId !== null) return;
-  orbitDrag.pointerId = e.pointerId;
-  orbitDrag.lastX = e.clientX;
-  orbitDrag.lastY = e.clientY;
+
+  activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try {
     canvas.setPointerCapture(e.pointerId);
   } catch {
     // ignore capture error in synthetic tests
+  }
+
+  if (activeTouches.size >= 2) {
+    twoFinger.active = true;
+    suppressSingleTouch = true;
+    singleTouch.pointerId = null;
+    singleTouch.draggingMove = false;
+    touchTarget = null;
+    const m = getTwoFingerMetrics();
+    twoFinger.midX = m.midX;
+    twoFinger.midY = m.midY;
+    twoFinger.dist = m.dist;
+  } else if (activeTouches.size === 1 && !suppressSingleTouch) {
+    singleTouch.pointerId = e.pointerId;
+    singleTouch.startX = e.clientX;
+    singleTouch.startY = e.clientY;
+    singleTouch.startTime = performance.now();
+    singleTouch.draggingMove = false;
   }
 });
 
@@ -410,15 +498,33 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  if (e.pointerId !== orbitDrag.pointerId) return;
-  const dx = e.clientX - orbitDrag.lastX;
-  const dy = e.clientY - orbitDrag.lastY;
-  orbitDrag.lastX = e.clientX;
-  orbitDrag.lastY = e.clientY;
-  camYaw -= dx * 0.0065;
-  camPitch = clamp(camPitch + dy * 0.0055, CAM_MIN_PITCH, CAM_MAX_PITCH);
-  if (dx !== 0) {
-    player.facingAngle = camYaw + Math.PI;
+  if (!activeTouches.has(e.pointerId)) return;
+  activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (activeTouches.size >= 2) {
+    const m = getTwoFingerMetrics();
+    if (twoFinger.active) {
+      const dx = m.midX - twoFinger.midX;
+      const dy = m.midY - twoFinger.midY;
+      const dDist = m.dist - twoFinger.dist;
+      camYaw -= dx * 0.0065;
+      camPitch = clamp(camPitch + dy * 0.0055, CAM_MIN_PITCH, CAM_MAX_PITCH);
+      camDist = clamp(camDist - dDist * 0.018, CAM_MIN_DIST, CAM_MAX_DIST);
+    }
+    twoFinger.active = true;
+    twoFinger.midX = m.midX;
+    twoFinger.midY = m.midY;
+    twoFinger.dist = m.dist;
+    return;
+  }
+
+  if (!suppressSingleTouch && e.pointerId === singleTouch.pointerId) {
+    const moved = Math.hypot(e.clientX - singleTouch.startX, e.clientY - singleTouch.startY);
+    const heldMs = performance.now() - singleTouch.startTime;
+    if (moved > 10 || heldMs > 110) {
+      singleTouch.draggingMove = true;
+      touchTarget = screenToFloorTarget(e.clientX, e.clientY);
+    }
   }
 });
 
@@ -426,13 +532,26 @@ canvas.addEventListener('pointerleave', () => {
   resetHoverOrbit();
 });
 
-function releaseOrbit(e) {
-  if (e.pointerId === orbitDrag.pointerId) {
-    orbitDrag.pointerId = null;
+function releaseTouch(e) {
+  if (e.pointerType === 'mouse') return;
+  const wasSingle = !suppressSingleTouch && activeTouches.size === 1 && e.pointerId === singleTouch.pointerId;
+  if (wasSingle && e.type === 'pointerup') {
+    touchTarget = screenToFloorTarget(e.clientX, e.clientY);
+  }
+  if (e.pointerId === singleTouch.pointerId) {
+    singleTouch.pointerId = null;
+    singleTouch.draggingMove = false;
+  }
+  activeTouches.delete(e.pointerId);
+  if (activeTouches.size < 2) {
+    twoFinger.active = false;
+  }
+  if (activeTouches.size === 0) {
+    suppressSingleTouch = false;
   }
 }
-canvas.addEventListener('pointerup', releaseOrbit);
-canvas.addEventListener('pointercancel', releaseOrbit);
+canvas.addEventListener('pointerup', releaseTouch);
+canvas.addEventListener('pointercancel', releaseTouch);
 
 canvas.addEventListener('wheel', (e) => {
   if (!isEntered || isMenuOpen) return;
@@ -440,58 +559,12 @@ canvas.addEventListener('wheel', (e) => {
   camDist = clamp(camDist + e.deltaY * 0.0045, CAM_MIN_DIST, CAM_MAX_DIST);
 }, { passive: false });
 
-// Virtual joystick handling
-function updateJoystickFromEvent(e) {
-  const rect = joystickEl.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const maxR = rect.width * 0.36;
-  const dx = e.clientX - cx;
-  const dy = e.clientY - cy;
-  const dist = Math.hypot(dx, dy);
-  const clampedDist = Math.min(dist, maxR);
-  const ang = Math.atan2(dy, dx);
-  const kx = Math.cos(ang) * clampedDist;
-  const ky = Math.sin(ang) * clampedDist;
-  joystickKnobEl.style.transform = `translate(${kx}px, ${ky}px)`;
-  joystickInput.x = maxR > 0 ? kx / maxR : 0;
-  joystickInput.y = maxR > 0 ? ky / maxR : 0;
-}
-
-joystickEl.addEventListener('pointerdown', (e) => {
-  if (!isEntered) return;
-  e.stopPropagation();
-  joystickInput.pointerId = e.pointerId;
-  try {
-    joystickEl.setPointerCapture(e.pointerId);
-  } catch {
-    // ignore
-  }
-  updateJoystickFromEvent(e);
-});
-
-joystickEl.addEventListener('pointermove', (e) => {
-  if (e.pointerId !== joystickInput.pointerId) return;
-  e.stopPropagation();
-  updateJoystickFromEvent(e);
-});
-
-function releaseJoystick(e) {
-  if (e.pointerId !== joystickInput.pointerId) return;
-  joystickInput.pointerId = null;
-  joystickInput.x = 0;
-  joystickInput.y = 0;
-  joystickKnobEl.style.transform = 'translate(0px, 0px)';
-}
-joystickEl.addEventListener('pointerup', releaseJoystick);
-joystickEl.addEventListener('pointercancel', releaseJoystick);
-
 function readMovementInput() {
   if (debugInput.active) {
     return { x: debugInput.x, y: debugInput.y };
   }
-  let ix = joystickInput.x;
-  let iy = joystickInput.y;
+  let ix = 0;
+  let iy = 0;
 
   if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
   if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
@@ -530,8 +603,9 @@ function step(rawDt) {
       const inp = readMovementInput();
       const mag = Math.hypot(inp.x, inp.y);
 
-      // W/S (forward/backward) and A/D (crab-walk left/right) along avatar body axes without turning body
+      // W/S (forward/backward) and A/D (crab-walk left/right) along avatar body axes; touchTarget walks to tapped point
       if (mag > 0.06) {
+        touchTarget = null;
         if (!hasWalked) {
           hasWalked = true;
           hudHintEl.classList.add('faded');
@@ -572,6 +646,37 @@ function step(rawDt) {
         player.walkDir = isBackpedal ? -1 : 1;
         player.isMoving = true;
         player.speed = moveSpeed * Math.min(1, mag);
+      } else if (touchTarget) {
+        if (!hasWalked) {
+          hasWalked = true;
+          hudHintEl.classList.add('faded');
+        }
+        const dx = touchTarget.x - player.position.x;
+        const dz = touchTarget.z - player.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.16) {
+          touchTarget = null;
+          player.walkDir = 1;
+          player.isMoving = false;
+          player.speed = 0;
+        } else {
+          const stepDist = Math.min(dist, WALK_SPEED * dt);
+          player.position.x += (dx / dist) * stepDist;
+          player.position.z += (dz / dist) * stepDist;
+
+          const radial = Math.hypot(player.position.x, player.position.z);
+          if (radial > WALK_RADIUS) {
+            const s = WALK_RADIUS / radial;
+            player.position.x *= s;
+            player.position.z *= s;
+          }
+
+          const targetYaw = Math.atan2(dx, dz);
+          player.facingAngle += wrapAngleDiff(targetYaw, player.facingAngle) * Math.min(1, dt * 14);
+          player.walkDir = 1;
+          player.isMoving = true;
+          player.speed = WALK_SPEED;
+        }
       } else {
         player.walkDir = 1;
         player.isMoving = false;
@@ -581,6 +686,15 @@ function step(rawDt) {
       player.walkDir = 1;
       player.isMoving = false;
       player.speed = 0;
+    }
+
+    if (touchTarget && !isMenuOpen) {
+      touchRingMesh.visible = true;
+      touchRingMesh.position.set(touchTarget.x, 0.025, touchTarget.z);
+      const pulse = 1 + Math.sin(simTime * 5.2) * 0.14;
+      touchRingMesh.scale.set(pulse, pulse, 1);
+    } else {
+      touchRingMesh.visible = false;
     }
 
     // 3rd-person follow camera inside room boundary (supports looking up at the dome ceiling)
@@ -671,6 +785,7 @@ window.__roomDebug = {
       facingAngle: player.facingAngle,
       isMoving: player.isMoving,
       walkDir: player.walkDir,
+      touchTarget: touchTarget ? { ...touchTarget } : null,
       view: player.currentView,
       col: player.currentCol,
       camera: {
