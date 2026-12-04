@@ -142,6 +142,7 @@ for (const preset of AVATAR_PRESETS) {
 // Camera & Input State
 let isEntered = false;
 let isMenuOpen = false;
+let isWheelHeld = false;
 let hasWalked = false;
 let simTime = 0;
 
@@ -205,6 +206,7 @@ function exitRoomPointerLock() {
 
 function clearInputs() {
   keys.clear();
+  isWheelHeld = false;
   resetHoverOrbit();
   orbitDrag.pointerId = null;
   joystickInput.x = 0;
@@ -321,20 +323,49 @@ window.addEventListener('blur', () => {
   clearInputs();
 });
 
+function applyMouseLookDelta(dx, dy) {
+  camYaw -= dx * 0.0042;
+  camPitch = clamp(camPitch + dy * 0.0034, CAM_MIN_PITCH, CAM_MAX_PITCH);
+  if (!isWheelHeld && dx !== 0) {
+    player.facingAngle = camYaw + Math.PI;
+  }
+}
+
+// Middle mouse (wheel button) hold = free camera orbit only; released = camera + avatar turn together
+window.addEventListener('mousedown', (e) => {
+  if (!isEntered || isMenuOpen) return;
+  if (e.button === 1) {
+    e.preventDefault();
+    isWheelHeld = true;
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 1) {
+    isWheelHeld = false;
+  }
+});
+
+canvas.addEventListener('auxclick', (e) => {
+  if (e.button === 1) e.preventDefault();
+});
+
 // Pointer-locked 360 mouse look
 document.addEventListener('mousemove', (e) => {
   if (!isEntered || isMenuOpen || !isPointerLocked()) return;
   const dx = clamp(e.movementX || 0, -120, 120);
   const dy = clamp(e.movementY || 0, -120, 120);
-  camYaw -= dx * 0.0038;
-  camPitch = clamp(camPitch + dy * 0.0032, CAM_MIN_PITCH, CAM_MAX_PITCH);
+  applyMouseLookDelta(dx, dy);
 });
 
 // Mouse click locks pointer if unlocked; hover-orbit fallback + touch/pen drag orbit
 canvas.addEventListener('pointerdown', (e) => {
   if (!isEntered || isMenuOpen) return;
   if (e.pointerType === 'mouse') {
-    if (!isPointerLocked()) {
+    if (e.button === 1) {
+      e.preventDefault();
+      isWheelHeld = true;
+    } else if (!isPointerLocked()) {
       requestRoomPointerLock();
     }
     return;
@@ -364,8 +395,7 @@ canvas.addEventListener('pointermove', (e) => {
       const dy = clamp(e.clientY - hoverOrbit.lastY, -80, 80);
       hoverOrbit.lastX = e.clientX;
       hoverOrbit.lastY = e.clientY;
-      camYaw -= dx * 0.0048;
-      camPitch = clamp(camPitch + dy * 0.0036, CAM_MIN_PITCH, CAM_MAX_PITCH);
+      applyMouseLookDelta(dx, dy);
     }
 
     const rect = canvas.getBoundingClientRect();
@@ -487,30 +517,44 @@ function step(rawDt) {
       // Q/E keyboard orbit + cursor edge-zone 360° turn
       if (keys.has('KeyQ')) camYaw += 1.9 * dt;
       if (keys.has('KeyE')) camYaw -= 1.9 * dt;
-      if (hoverOrbit.edgeSpeed !== 0) camYaw += hoverOrbit.edgeSpeed * 1.65 * dt;
+      if (hoverOrbit.edgeSpeed !== 0) {
+        camYaw += hoverOrbit.edgeSpeed * 1.65 * dt;
+        if (!isWheelHeld) {
+          player.facingAngle = camYaw + Math.PI;
+        }
+      }
 
       const inp = readMovementInput();
       const mag = Math.hypot(inp.x, inp.y);
 
+      // W/S (forward/backward) and A/D (crab-walk left/right) along avatar body axes without turning body
       if (mag > 0.06) {
         if (!hasWalked) {
           hasWalked = true;
           hudHintEl.classList.add('faded');
         }
-        // Camera forward on XZ plane is (-sin(camYaw), -cos(camYaw)); right is (cos(camYaw), -sin(camYaw))
-        const fwdX = -Math.sin(camYaw);
-        const fwdZ = -Math.cos(camYaw);
-        const rightX = Math.cos(camYaw);
-        const rightZ = -Math.sin(camYaw);
+        const bodyFwdX = Math.sin(player.facingAngle);
+        const bodyFwdZ = Math.cos(player.facingAngle);
+        const bodyRightX = -Math.cos(player.facingAngle);
+        const bodyRightZ = Math.sin(player.facingAngle);
 
-        // inp.y < 0 means forward (W / Up), inp.x > 0 means right (D / Right)
-        const moveX = rightX * inp.x + fwdX * (-inp.y);
-        const moveZ = rightZ * inp.x + fwdZ * (-inp.y);
+        const fwdAmt = -inp.y;
+        const strafeAmt = inp.x;
+        const moveX = bodyFwdX * fwdAmt + bodyRightX * strafeAmt;
+        const moveZ = bodyFwdZ * fwdAmt + bodyRightZ * strafeAmt;
         const moveLen = Math.hypot(moveX, moveZ) || 1;
         const dirX = moveX / moveLen;
         const dirZ = moveZ / moveLen;
 
-        const stepDist = WALK_SPEED * Math.min(1, mag) * dt;
+        const isBackpedal = fwdAmt < -0.15 && Math.abs(fwdAmt) >= Math.abs(strafeAmt);
+        const isPureStrafe = Math.abs(fwdAmt) <= 0.15 && Math.abs(strafeAmt) > 0.15;
+        const moveSpeed = isBackpedal
+          ? WALK_SPEED * 0.85
+          : isPureStrafe
+            ? WALK_SPEED * 0.9
+            : WALK_SPEED;
+        const stepDist = moveSpeed * Math.min(1, mag) * dt;
+
         player.position.x += dirX * stepDist;
         player.position.z += dirZ * stepDist;
 
@@ -522,15 +566,16 @@ function step(rawDt) {
           player.position.z *= s;
         }
 
-        const targetYaw = Math.atan2(dirX, dirZ);
-        player.facingAngle += wrapAngleDiff(targetYaw, player.facingAngle) * Math.min(1, dt * 14);
+        player.walkDir = isBackpedal ? -1 : 1;
         player.isMoving = true;
-        player.speed = WALK_SPEED * Math.min(1, mag);
+        player.speed = moveSpeed * Math.min(1, mag);
       } else {
+        player.walkDir = 1;
         player.isMoving = false;
         player.speed = 0;
       }
     } else {
+      player.walkDir = 1;
       player.isMoving = false;
       player.speed = 0;
     }
@@ -610,6 +655,7 @@ window.__roomDebug = {
     return {
       isEntered,
       isMenuOpen,
+      isWheelHeld,
       isPlayingCursorHidden: document.body.classList.contains('is-playing'),
       presetId: player.presetId,
       nickname: player.nickname,
@@ -621,6 +667,7 @@ window.__roomDebug = {
       },
       facingAngle: player.facingAngle,
       isMoving: player.isMoving,
+      walkDir: player.walkDir,
       view: player.currentView,
       col: player.currentCol,
       camera: {

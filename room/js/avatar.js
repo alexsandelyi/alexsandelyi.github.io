@@ -23,6 +23,7 @@ export class AvatarEntity {
     this.facingAngle = facingAngle;
     this.speed = 0;
     this.isMoving = false;
+    this.walkDir = 1;
     this.walkPhase = 0;
     this.idleTime = 0;
     this.presetId = presetId;
@@ -147,8 +148,9 @@ export class AvatarEntity {
 
     let col = 0;
     if (this.isMoving) {
-      this.walkPhase += dt * 9.5;
-      const stepCycle = Math.floor(this.walkPhase / Math.PI) % 2;
+      const rate = this.walkDir < 0 ? 7.8 : 9.5;
+      this.walkPhase += dt * rate * this.walkDir;
+      const stepCycle = Math.abs(Math.floor(this.walkPhase / Math.PI)) % 2;
       col = stepCycle === 0 ? 1 : 2;
       const hop = Math.abs(Math.sin(this.walkPhase)) * 0.085;
       this.spriteMesh.position.y = hop;
