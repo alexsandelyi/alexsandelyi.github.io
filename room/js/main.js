@@ -417,6 +417,9 @@ canvas.addEventListener('pointermove', (e) => {
   orbitDrag.lastY = e.clientY;
   camYaw -= dx * 0.0065;
   camPitch = clamp(camPitch + dy * 0.0055, CAM_MIN_PITCH, CAM_MAX_PITCH);
+  if (dx !== 0) {
+    player.facingAngle = camYaw + Math.PI;
+  }
 });
 
 canvas.addEventListener('pointerleave', () => {
