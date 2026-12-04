@@ -60,13 +60,14 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 |---|---|
 | `index.html` | **생성 산출물**. 직접 편집하지 않는다 (아래 참조) |
 | `일빵-런처-확정안.html` | 작업 원본. git 추적 제외 |
-| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas 페이지 |
+| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas + 7갈래 빅뱅 메뉴 허브(`assets/home/bigbang-spark.webp`) 페이지 |
 | `intro.html` | 좌측 레일 책 아이콘(`#intro`) 클릭 시 표시되는 일빵 소개 페이지 |
 | `aimedia.html` | 좌측 레일 AI미디어 아이콘(`#aimedia`) 클릭 시 표시되는 공식 SNS 계정 카드 허브 페이지 |
 | `apps/petsdog/` | 좌측 레일 댕댕이와 함께 아이콘(`#petsdog`) 클릭 시 표시되는 Android 앱 홍보·APK 다운로드 페이지 (133.54 MB APK는 GitHub Releases 연동) |
 | `music/` | 좌측 레일 일빵뮤직 아이콘(`#music`) 클릭 시 표시되는 FL Studio 자작곡 플레이어 틀 (`tracks.js` 연동) |
 | `room/` | 좌측 레일 둥근방 아이콘(`#room`) 클릭 시 표시되는 3D 파란 돌벽 둥근방(2D 아바타 걷기) 페이지 (`three.module.min.js` 포함) |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) — 함께 배포해야 한다 |
+| `assets/home/bigbang-spark.webp` | `home.html` 7갈래 코스믹 빅뱅 네온 플라즈마 배경 오버레이 WebP |
 | `assets/clickable-v2/` (2개: `game.webp`, `play.webp`) | `index.html` 이 상대경로로 참조 — 함께 배포해야 한다 |
 | `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp` | `index.html` 이 참조하는 축구 카드·한지 배경 WebP |
 | `games/match3/menu/hero_match3.webp`, `games/jigsaw/menu/hero_jigsaw.webp` | 런처 매치 3·직소 퍼즐 카드용 (배경+로고 합성). soccer.webp 도 로고 합성본 — 원본은 git 이력 |

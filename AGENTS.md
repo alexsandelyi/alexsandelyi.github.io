@@ -44,13 +44,14 @@
 |---|---|
 | `일빵-런처-확정안.html` | 로컬 작업 원본. Git 추적 제외 |
 | `index.html` | 배포 산출물. 원본과 바이트 단위로 같아야 함 |
-| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas 페이지 |
+| `home.html` | 첫 접속(`/`) 및 로고 클릭 시 표시되는 반응형 파란 홈 Canvas + 7갈래 빅뱅 메뉴 허브(`assets/home/bigbang-spark.webp`) 페이지 |
 | `intro.html` | 좌측 레일 책 아이콘(`#intro`) 클릭 시 표시되는 일빵 소개 페이지 |
 | `aimedia.html` | 좌측 레일 AI미디어 아이콘(`#aimedia`) 클릭 시 표시되는 공식 SNS 계정 카드 허브 페이지 |
 | `apps/petsdog/` | 좌측 레일 댕댕이와 함께 아이콘(`#petsdog`) 클릭 시 표시되는 Android 앱 홍보·APK 다운로드 페이지 (133.54 MB APK는 GitHub Releases 연동) |
 | `music/` | 좌측 레일 일빵뮤직 아이콘(`#music`) 클릭 시 표시되는 FL Studio 자작곡 플레이어 틀 (`tracks.js` 연동) |
 | `room/` | 좌측 레일 둥근방 아이콘(`#room`) 클릭 시 표시되는 3D 파란 돌벽 둥근방(2D 아바타 걷기) 페이지 (`three.module.min.js` 포함) |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) |
+| `assets/home/bigbang-spark.webp` | `home.html` 7갈래 코스믹 빅뱅 네온 플라즈마 배경 오버레이 WebP |
 | `assets/clickable-v2/` | 현재 사용하는 클릭 글자 WebP 2개 (`game.webp`, `play.webp`) |
 | `assets/gameplay/soccer.webp` | 동네 축구 런처 카드 배경 이미지 |
 | `assets/texture/hanji.webp` | 런처 한지 지면 텍스처 |
