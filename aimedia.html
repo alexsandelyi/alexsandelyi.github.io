@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일빵 — AI미디어</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
+<style>
+  :root{
+    --bg:#F9F9F7;
+    --surface:#FFFFFF;
+    --surface-soft:#FCFAF6;
+    --ink:#0E0C0B;
+    --body:#4A3F36;
+    --muted:#7B6E60;
+    --line:#A69A87;
+    --line-soft:rgba(166,154,135,.42);
+    --gold:#8E5F06;
+    --gold-soft:#F5EBD2;
+    --shadow-sm:0 2px 10px rgba(14,12,11,.05);
+    --shadow-lg:0 16px 36px rgba(14,12,11,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    min-height:100dvh;
+    background-color:var(--bg);
+    color:var(--ink);
+    font-family:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-y:auto;
+  }
+  body{
+    position:relative;
+    background-image:
+      radial-gradient(64% 44% at 50% 0%, rgba(142,95,6,.08), transparent 72%),
+      url("assets/texture/hanji.webp");
+    background-repeat:no-repeat, repeat;
+    background-size:100% 420px, 900px 900px;
+    padding:clamp(28px,5vw,60px) clamp(18px,4.5vw,48px) clamp(44px,6vw,72px);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:1120px;
+    margin:0 auto;
+    word-break:keep-all;
+  }
+
+  /* ── Editorial Masthead ── */
+  .masthead{
+    margin-bottom:clamp(26px,4vw,40px);
+  }
+  .eyebrow{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:5px 12px;
+    border-radius:999px;
+    background:var(--gold-soft);
+    border:1px solid rgba(142,95,6,.24);
+    color:var(--gold);
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.12em;
+    margin-bottom:14px;
+  }
+  .eyebrow svg{
+    width:14px;
+    height:14px;
+    flex:0 0 auto;
+  }
+  .masthead-row{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:14px 24px;
+    padding-bottom:18px;
+    border-bottom:1px solid var(--ink);
+  }
+  .masthead-title h1{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:300;
+    font-size:clamp(34px,4.4vw,54px);
+    line-height:1.08;
+    letter-spacing:-.03em;
+    color:var(--ink);
+  }
+  .masthead-sub{
+    margin-top:10px;
+    font-size:clamp(15px,1.8vw,17px);
+    line-height:1.65;
+    color:var(--body);
+  }
+  .masthead-meta{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:500;
+    letter-spacing:.16em;
+    color:var(--muted);
+    padding-bottom:4px;
+    white-space:nowrap;
+  }
+
+  /* ── 2x2 SNS Card Grid ── */
+  .grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:clamp(16px,2.4vw,24px);
+  }
+  @media (min-width:720px){
+    .grid{
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+  }
+
+  .channel-card{
+    --brand:#8E5F06;
+    --brand-bar:var(--brand);
+    --brand-tint:rgba(142,95,6,.06);
+    --brand-ring:rgba(142,95,6,.36);
+    --brand-shadow:0 16px 36px rgba(14,12,11,.10);
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:22px;
+    padding:28px 26px 24px;
+    background:linear-gradient(180deg,var(--surface) 0%,var(--surface-soft) 100%);
+    border:1px solid var(--line-soft);
+    border-radius:20px;
+    box-shadow:var(--shadow-sm);
+    overflow:hidden;
+    transition:transform .24s cubic-bezier(.16,.84,.36,1),
+               box-shadow .24s cubic-bezier(.16,.84,.36,1),
+               border-color .24s ease,
+               background .24s ease;
+  }
+  .channel-card::before{
+    content:"";
+    position:absolute;
+    top:0;left:0;right:0;
+    height:4px;
+    background:var(--brand-bar);
+  }
+
+  .channel-card[data-platform="youtube"]{
+    --brand:#FF0033;
+    --brand-bar:#FF0033;
+    --brand-tint:rgba(255,0,51,.05);
+    --brand-ring:rgba(255,0,51,.36);
+    --brand-shadow:0 18px 36px rgba(255,0,51,.12);
+  }
+  .channel-card[data-platform="instagram"]{
+    --brand:#DD2A7B;
+    --brand-bar:linear-gradient(90deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);
+    --brand-tint:rgba(221,42,123,.05);
+    --brand-ring:rgba(221,42,123,.36);
+    --brand-shadow:0 18px 36px rgba(221,42,123,.13);
+  }
+  .channel-card[data-platform="facebook"]{
+    --brand:#1877F2;
+    --brand-bar:#1877F2;
+    --brand-tint:rgba(24,119,242,.05);
+    --brand-ring:rgba(24,119,242,.36);
+    --brand-shadow:0 18px 36px rgba(24,119,242,.12);
+  }
+  .channel-card[data-platform="tiktok"]{
+    --brand:#111111;
+    --brand-bar:linear-gradient(90deg,#25F4EE 0%,#111111 48%,#FE2C55 100%);
+    --brand-tint:rgba(17,17,17,.045);
+    --brand-ring:rgba(17,17,17,.34);
+    --brand-shadow:0 18px 36px rgba(17,17,17,.12);
+  }
+
+  .channel-card:hover{
+    transform:translateY(-4px);
+    border-color:var(--brand-ring);
+    box-shadow:var(--brand-shadow);
+    background:linear-gradient(180deg,var(--surface) 0%,var(--brand-tint) 100%);
+  }
+  .channel-card:has(.card-link:focus-visible){
+    outline:2px solid var(--gold);
+    outline-offset:3px;
+  }
+
+  .card-top{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:16px;
+  }
+  .card-brand{
+    display:flex;
+    align-items:center;
+    gap:16px;
+    min-width:0;
+  }
+  .emblem{
+    width:56px;
+    height:56px;
+    border-radius:16px;
+    display:grid;
+    place-items:center;
+    flex:0 0 auto;
+    color:#FFFFFF;
+    box-shadow:0 8px 18px rgba(14,12,11,.14);
+    transition:transform .24s cubic-bezier(.2,1.5,.4,1);
+  }
+  .channel-card:hover .emblem{
+    transform:scale(1.06);
+  }
+  .channel-card[data-platform="youtube"] .emblem{background:#FF0033;}
+  .channel-card[data-platform="instagram"] .emblem{background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);}
+  .channel-card[data-platform="facebook"] .emblem{background:#1877F2;}
+  .channel-card[data-platform="tiktok"] .emblem{background:#111111;}
+  .emblem svg{
+    width:28px;
+    height:28px;
+    display:block;
+  }
+
+  .card-meta{
+    min-width:0;
+  }
+  .card-tag{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:.14em;
+    color:var(--muted);
+    margin-bottom:4px;
+  }
+  .card-title{
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:24px;
+    font-weight:700;
+    line-height:1.15;
+    letter-spacing:-.02em;
+    color:var(--ink);
+  }
+  .card-handle{
+    margin-top:4px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:14px;
+    font-weight:500;
+    color:var(--gold);
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+
+  .card-right{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:8px;
+    flex:0 0 auto;
+  }
+  .card-num{
+    font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-size:12px;
+    letter-spacing:.12em;
+    color:var(--line);
+  }
+  .copy-btn{
+    position:relative;
+    z-index:2;
+    appearance:none;
+    border:1px solid var(--line-soft);
+    background:rgba(255,255,255,.88);
+    color:var(--body);
+    border-radius:999px;
+    padding:6px 11px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:12px;
+    font-weight:500;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+  }
+  .copy-btn:hover{
+    background:var(--surface);
+    border-color:var(--gold);
+    color:var(--gold);
+  }
+  .copy-btn:active{
+    transform:scale(.96);
+  }
+  .copy-btn:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:2px;
+  }
+  .copy-btn svg{
+    width:13px;
+    height:13px;
+  }
+
+  .card-desc{
+    font-size:15.5px;
+    line-height:1.68;
+    color:var(--body);
+  }
+
+  .card-footer{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding-top:16px;
+    border-top:1px solid rgba(166,154,135,.28);
+  }
+
+  /* Stretched link: makes entire card surface clickable without nesting interactive tags */
+  .card-link{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ink);
+    text-decoration:none;
+    position:static;
+  }
+  .card-link::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:1;
+    border-radius:20px;
+  }
+  .card-link:focus-visible{
+    outline:none;
+  }
+  .channel-card:hover .card-link{
+    color:var(--brand);
+  }
+
+  .arrow-pill{
+    width:36px;
+    height:36px;
+    border-radius:999px;
+    border:1px solid var(--line-soft);
+    background:var(--surface);
+    color:var(--ink);
+    display:grid;
+    place-items:center;
+    flex:0 0 auto;
+    transition:background .22s ease,border-color .22s ease,color .22s ease,transform .22s cubic-bezier(.16,.84,.36,1);
+  }
+  .arrow-pill svg{
+    width:17px;
+    height:17px;
+    transition:transform .22s cubic-bezier(.16,.84,.36,1);
+  }
+  .channel-card:hover .arrow-pill{
+    background:var(--brand);
+    border-color:var(--brand);
+    color:#FFFFFF;
+  }
+  .channel-card[data-platform="instagram"]:hover .arrow-pill{
+    background:linear-gradient(135deg,#F58529 0%,#DD2A7B 52%,#8134AF 100%);
+    border-color:transparent;
+  }
+  .channel-card:hover .arrow-pill svg{
+    transform:translate(2px,-2px);
+  }
+
+  /* ── Colophon ── */
+  .colophon{
+    margin-top:clamp(24px,4vw,36px);
+    padding-top:16px;
+    border-top:1px solid var(--line-soft);
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 16px;
+    font-size:13px;
+    color:var(--muted);
+  }
+  .colophon b{
+    color:var(--ink);
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-weight:500;
+  }
+
+  /* ── Toast ── */
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:22px;
+    transform:translate(-50%,16px);
+    background:var(--ink);
+    color:#FFFFFF;
+    font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    font-size:13.5px;
+    font-weight:500;
+    padding:10px 18px;
+    border-radius:999px;
+    box-shadow:0 10px 26px rgba(14,12,11,.24);
+    opacity:0;
+    pointer-events:none;
+    z-index:20;
+    transition:opacity .2s ease,transform .2s ease;
+    white-space:nowrap;
+  }
+  .toast.is-show{
+    opacity:1;
+    transform:translate(-50%,0);
+  }
+
+  @media (max-width:520px){
+    .channel-card{
+      padding:22px 20px 20px;
+      gap:18px;
+    }
+    .emblem{
+      width:50px;
+      height:50px;
+      border-radius:14px;
+    }
+    .card-title{
+      font-size:21px;
+    }
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .channel-card,.emblem,.arrow-pill,.arrow-pill svg,.copy-btn,.toast{
+      transition:none !important;
+    }
+    .channel-card:hover{
+      transform:none;
+    }
+    .channel-card:hover .emblem{
+      transform:none;
+    }
+    .channel-card:hover .arrow-pill svg{
+      transform:none;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header class="masthead">
+      <div class="eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>
+        </svg>
+        <span>ILBBANG · AI MEDIA</span>
+      </div>
+      <div class="masthead-row">
+        <div class="masthead-title">
+          <h1>AI미디어</h1>
+          <p class="masthead-sub">일빵의 AI 영상과 콘텐츠를 각 공식 채널에서 바로 만나보세요.</p>
+        </div>
+        <div class="masthead-meta">4 CHANNELS</div>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="일빵 공식 SNS 채널 목록">
+      <!-- 01. YouTube -->
+      <article class="channel-card" data-platform="youtube">
+        <div class="card-top">
+          <div class="card-brand">
+            <div class="emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+              </svg>
+            </div>
+            <div class="card-meta">
+              <div class="card-tag">VIDEO · SHORTS</div>
+              <h2 class="card-title">YouTube</h2>
+              <div class="card-handle">@1BBang-p9n</div>
+            </div>
+          </div>
+          <div class="card-right">
+            <span class="card-num">01</span>
+            <button type="button" class="copy-btn" data-copy="https://www.youtube.com/@1BBang-p9n" data-label="유튜브" aria-label="유튜브 링크 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>복사</span>
+            </button>
+          </div>
+        </div>
+        <p class="card-desc">AI로 만든 영상과 뮤직비디오, 쇼츠를 가장 먼저 만나보는 공식 채널</p>
+        <div class="card-footer">
+          <a class="card-link" href="https://www.youtube.com/@1BBang-p9n" target="_blank" rel="noopener noreferrer">유튜브 채널 바로가기</a>
+          <span class="arrow-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <!-- 02. Instagram -->
+      <article class="channel-card" data-platform="instagram">
+        <div class="card-top">
+          <div class="card-brand">
+            <div class="emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+              </svg>
+            </div>
+            <div class="card-meta">
+              <div class="card-tag">REELS · VISUAL</div>
+              <h2 class="card-title">Instagram</h2>
+              <div class="card-handle">@ilbbang.10</div>
+            </div>
+          </div>
+          <div class="card-right">
+            <span class="card-num">02</span>
+            <button type="button" class="copy-btn" data-copy="https://www.instagram.com/ilbbang.10/" data-label="인스타그램" aria-label="인스타그램 링크 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>복사</span>
+            </button>
+          </div>
+        </div>
+        <p class="card-desc">일빵의 AI 아트워크, 릴스와 짧은 작업 기록을 모아두는 공간</p>
+        <div class="card-footer">
+          <a class="card-link" href="https://www.instagram.com/ilbbang.10/" target="_blank" rel="noopener noreferrer">인스타그램 팔로우하기</a>
+          <span class="arrow-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <!-- 03. Facebook -->
+      <article class="channel-card" data-platform="facebook">
+        <div class="card-top">
+          <div class="card-brand">
+            <div class="emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"/>
+              </svg>
+            </div>
+            <div class="card-meta">
+              <div class="card-tag">COMMUNITY · FEED</div>
+              <h2 class="card-title">Facebook</h2>
+              <div class="card-handle">일빵 공식 페이지</div>
+            </div>
+          </div>
+          <div class="card-right">
+            <span class="card-num">03</span>
+            <button type="button" class="copy-btn" data-copy="https://www.facebook.com/profile.php?id=61594563364017&locale=ko_KR" data-label="페이스북" aria-label="페이스북 링크 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>복사</span>
+            </button>
+          </div>
+        </div>
+        <p class="card-desc">새로운 AI 콘텐츠 소식과 일빵 이야기를 함께 나누는 커뮤니티 페이지</p>
+        <div class="card-footer">
+          <a class="card-link" href="https://www.facebook.com/profile.php?id=61594563364017&locale=ko_KR" target="_blank" rel="noopener noreferrer">페이스북 페이지 보기</a>
+          <span class="arrow-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </span>
+        </div>
+      </article>
+
+      <!-- 04. TikTok -->
+      <article class="channel-card" data-platform="tiktok">
+        <div class="card-top">
+          <div class="card-brand">
+            <div class="emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/>
+              </svg>
+            </div>
+            <div class="card-meta">
+              <div class="card-tag">SHORT-FORM · CLIPS</div>
+              <h2 class="card-title">TikTok</h2>
+              <div class="card-handle">@user1402278046039</div>
+            </div>
+          </div>
+          <div class="card-right">
+            <span class="card-num">04</span>
+            <button type="button" class="copy-btn" data-copy="https://www.tiktok.com/@user1402278046039" data-label="틱톡" aria-label="틱톡 링크 복사">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span>복사</span>
+            </button>
+          </div>
+        </div>
+        <p class="card-desc">짧고 강렬한 AI 숏폼과 리듬감 있는 클립을 가볍게 즐기는 채널</p>
+        <div class="card-footer">
+          <a class="card-link" href="https://www.tiktok.com/@user1402278046039" target="_blank" rel="noopener noreferrer">틱톡 채널 구경하기</a>
+          <span class="arrow-pill" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </span>
+        </div>
+      </article>
+    </section>
+
+    <footer class="colophon">
+      <span>각 카드를 누르면 새 창으로 공식 SNS 채널이 열립니다</span>
+      <b>일빵 (IlBBANG)</b>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var toastEl = document.getElementById('toast');
+      var timer = 0;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-show');
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 2000);
+      }
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+      document.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.copy-btn') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var url = btn.getAttribute('data-copy');
+        var label = btn.getAttribute('data-label') || '채널';
+        if (!url) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function () {
+            showToast(label + ' 링크를 복사했어요');
+          }).catch(function () {
+            fallbackCopy(url);
+            showToast(label + ' 링크를 복사했어요');
+          });
+        } else {
+          fallbackCopy(url);
+          showToast(label + ' 링크를 복사했어요');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
