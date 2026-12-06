@@ -6,25 +6,24 @@
 <title>일빵 — 소개</title>
 <style>
   :root{
-    --paper:#f7f3ea; --ink:#2b2721; --dim:#7d7466; --accent:#8c3b1e;
+    --paper:#F9F9F7; --ink:#2b2721; --dim:#7d7466; --accent:#8c3b1e;
     --edge:rgba(60,44,32,.14);
   }
   *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{
+    min-height:100dvh;
+    background-color:var(--paper);
+  }
   body{
-    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    min-height:100dvh; display:flex; align-items:center; justify-content:center;
     padding:clamp(28px,7vw,90px) clamp(18px,5vw,60px);
-    background:
-      radial-gradient(70% 55% at 50% 0%, rgba(140,59,30,.07), transparent 70%),
-      linear-gradient(180deg,#efe9dc 0%,var(--paper) 40%,#e6dfd1 100%);
+    background-color:var(--paper);
+    background-image:url("assets/texture/hanji.webp");
+    background-repeat:repeat;
+    background-size:900px 900px;
     color:var(--ink);
     font-family:"Nanum Myeongjo","Apple SD Gothic Neo","Noto Serif KR",Georgia,serif;
     -webkit-font-smoothing:antialiased;
-  }
-  .grain{
-    position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.5;
-    background-image:
-      repeating-linear-gradient(0deg, rgba(60,44,32,.028) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(90deg, rgba(60,44,32,.022) 0 1px, transparent 1px 5px);
   }
   .frame{position:relative;z-index:1;max-width:44rem;margin:0 auto;text-align:center;}
   .folio{
@@ -53,7 +52,6 @@
 </style>
 </head>
 <body>
-  <div class="grain" aria-hidden="true"></div>
   <main class="frame">
     <span class="folio">작은 산 하나, 각자의 방</span>
 

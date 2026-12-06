@@ -13,7 +13,7 @@ const zlib = require('zlib');
 const ROOT = path.join(__dirname, '..', '..');
 const SRC = path.join(ROOT, '일빵-런처-확정안.html');
 const OUT = path.join(ROOT, 'index.html');
-const CSS_MARK = '/* ilb-intro-v2 */';
+const CSS_MARK = '/* ilb-intro-v3 */';
 
 function sub(src, label, from, to) {
   const n = src.split(from).length - 1;
@@ -168,7 +168,7 @@ const INTRO_STYLE = `<style>${CSS_MARK}
   min-height:0;
   border:0;
   display:block;
-  background:#f7f3ea;
+  background:#F9F9F7;
 }
 @media (max-width:767px){
   .ilb-root.is-intro .ilb-topbar{padding:12px 16px !important;min-height:48px}
@@ -229,7 +229,7 @@ function main() {
   if (!alreadyTplCss) {
     const tplBlock = extractBlock(html, 'template');
     let tpl = JSON.parse(tplBlock.json);
-    const prevCssRe = /<style>\/\* ilb-intro \*\/[\s\S]*?<\/style>/;
+    const prevCssRe = /<style>\/\* ilb-intro(?:-v\d+)? \*\/[\s\S]*?<\/style>/;
     if (prevCssRe.test(tpl)) {
       tpl = tpl.replace(prevCssRe, INTRO_STYLE);
     } else {
