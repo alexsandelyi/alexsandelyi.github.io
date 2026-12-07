@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일빵 — 홈</title>
+<meta name="theme-color" content="#1342a6">
+<meta name="description" content="일빵 홈 — 게임, 둥근방, 댕댕이와 함께, 일빵뮤직, 뮤직비디오, AI미디어, 소개로 이어지는 허브.">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap">
@@ -381,6 +386,9 @@
       pointer.y = pointer.sy = height * 0.45;
     }
     syncParticleCount();
+    if (reducedMotion && !rafId) {
+      render();
+    }
   }
 
   function spawnRipple(x, y, kind = 'click') {
@@ -425,6 +433,9 @@
     }
     if (ripples.length > 48) ripples.splice(0, ripples.length - 48);
     if (sparks.length > 90) sparks.splice(0, sparks.length - 90);
+    if (reducedMotion && !document.hidden) {
+      startLoop();
+    }
   }
 
   function onPointerDown(e) {
@@ -846,13 +857,46 @@
   }
 
   let lastTs = 0;
+  let rafId = 0;
+
+  function stopLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    lastTs = 0;
+  }
+
+  function startLoop() {
+    if (rafId || document.hidden) return;
+    lastTs = 0;
+    rafId = requestAnimationFrame(frame);
+  }
+
   function frame(ts) {
+    rafId = 0;
+    if (document.hidden) {
+      lastTs = 0;
+      return;
+    }
     const dt = lastTs ? (ts - lastTs) / 1000 : 1 / 60;
     lastTs = ts;
     step(dt);
     render();
-    requestAnimationFrame(frame);
+    if (!reducedMotion || ripples.length > 0 || sparks.length > 0 || pointer.down) {
+      rafId = requestAnimationFrame(frame);
+    } else {
+      lastTs = 0;
+    }
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopLoop();
+    } else if (!reducedMotion || ripples.length > 0 || sparks.length > 0 || pointer.down) {
+      startLoop();
+    }
+  });
 
   resize();
   window.addEventListener('resize', resize);
@@ -862,6 +906,9 @@
     step(dt = 1 / 60) {
       step(dt);
       render();
+      if (reducedMotion && ripples.length === 0 && sparks.length === 0 && !pointer.down) {
+        stopLoop();
+      }
     },
     triggerClick(x, y) {
       pointer.active = true;
@@ -879,12 +926,16 @@
         ripples: ripples.length,
         sparks: sparks.length,
         pointerActive: pointer.active,
+        isLoopActive: rafId !== 0,
+        reducedMotion,
       };
     },
   };
 
   render();
-  requestAnimationFrame(frame);
+  if (!reducedMotion) {
+    startLoop();
+  }
 })();
 </script>
 <script>

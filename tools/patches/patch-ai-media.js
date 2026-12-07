@@ -185,7 +185,7 @@ function main() {
 
   const hasHash = launcher.includes("if (window.location.hash === '#aimedia') return 'aimedia'");
   const hasOpen = launcher.includes('const openAiMedia =');
-  const hasNav = launcher.includes("['gamepad-2', '게임'], ['circle-user-round', 'room'], ['youtube', 'mv_page'], ['sparkles', 'aimedia'], ['book-open', 'intro']");
+  const hasNav = launcher.includes("['sparkles', 'aimedia']") && launcher.includes('openAiMedia');
   const hasRoot = launcher.includes('ilb-root is-aimedia');
   const hasFrame = launcher.includes('ilb-aimedia-frame') && launcher.includes('src: "aimedia.html"');
   const hasCss = tplInit.includes(AI_MEDIA_STYLE);

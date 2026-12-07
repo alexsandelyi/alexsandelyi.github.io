@@ -226,10 +226,10 @@ function main() {
   const tplInit = JSON.parse(tplBlockInit.json);
 
   const hasState = launcher.includes("if (window.location.hash === '#intro') return 'intro'") && launcher.includes("return 'home'");
-  const hasNav = launcher.includes("['youtube', 'mv_page'], ['book-open', 'intro']");
+  const hasNav = launcher.includes("['book-open', 'intro']") && launcher.includes('openIntro');
   const hasRoot = launcher.includes('ilb-root is-home');
   const hasHomeFrame = launcher.includes('ilb-home-frame') && launcher.includes('src: "home.html"');
-  const hasCss = tplInit.includes(HOME_BOOK_STYLE);
+  const hasCss = tplInit.includes('/* ilb-home-book */') && tplInit.includes('ilb-home-frame');
 
   if (hasState && hasNav && hasRoot && hasHomeFrame && hasCss) {
     console.log('이미 반응형 파란 홈(home.html) + 책 아이콘(intro.html) 패치가 적용돼 있습니다.');

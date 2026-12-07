@@ -4,9 +4,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일빵 — 소개</title>
+<meta name="theme-color" content="#F9F9F7">
+<meta name="description" content="일빵 소개 — 게임, 음악, 앱과 AI미디어를 직접 만들고 기록하는 공간.">
+<link rel="canonical" href="https://ilbbang.com/intro.html">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
 <style>
   :root{
-    --paper:#F9F9F7; --ink:#2b2721; --dim:#7d7466; --accent:#8c3b1e;
+    --paper:#F9F9F7; --ink:#2b2721; --dim:#6c6356; --accent:#8c3b1e;
     --edge:rgba(60,44,32,.14);
   }
   *{box-sizing:border-box;margin:0;padding:0;}
@@ -22,16 +28,16 @@
     background-repeat:repeat;
     background-size:900px 900px;
     color:var(--ink);
-    font-family:"Nanum Myeongjo","Apple SD Gothic Neo","Noto Serif KR",Georgia,serif;
+    font-family:"Nanum Myeongjo","Apple SD Gothic Neo","Malgun Gothic","Noto Serif KR",Georgia,serif;
     -webkit-font-smoothing:antialiased;
   }
-  .frame{position:relative;z-index:1;max-width:44rem;margin:0 auto;text-align:center;}
+  .frame{position:relative;z-index:1;max-width:44rem;margin:0 auto;text-align:center;word-break:keep-all;}
   .folio{
-    display:inline-block;font-size:.66rem;letter-spacing:.3em;color:var(--dim);
+    display:inline-flex;align-items:center;gap:1.4em;font-size:.66rem;letter-spacing:.3em;color:var(--dim);
     border-top:1px solid var(--edge);border-bottom:1px solid var(--edge);
-    padding:.6em .6em .6em .9em; margin-bottom:1.7rem;
+    padding:.6em .9em; margin-bottom:1.7rem;
   }
-  .folio::after{content:"01"; float:right; font-variant-numeric:tabular-nums; letter-spacing:.1em;}
+  .folio::after{content:"01"; font-variant-numeric:tabular-nums; letter-spacing:.1em;}
   .peak{
     width:54px;height:34px;margin:0 auto 1.5rem;display:block;
   }
@@ -41,8 +47,8 @@
   .byline{font-size:.78rem;color:var(--dim);letter-spacing:.08em;margin-top:1rem;}
   .rule{width:3.6rem;height:1px;margin:1.7rem auto;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.85;}
   p.body{font-size:clamp(1.02rem,2.3vw,1.16rem);line-height:2.1;color:#3a342c;margin-bottom:1.1em;}
-  p.body .lr{margin:0;}
-  p.body .gap{margin:1.5em 0;}
+  p.body.lr{margin:0;}
+  p.body.gap{margin:1.5em 0;}
   p.body em{font-style:italic;color:var(--accent);}
   .colophon{
     margin-top:2.2rem;padding-top:1.3rem;border-top:1px solid var(--edge);
@@ -81,7 +87,7 @@
       일빵은 그 산 위에서 스스로를 극복해가는 이들의 <em>모음집</em>.
     </p>
 
-    <p class="body lr" style="margin-bottom:0;">
+    <p class="body lr">
       남의 속도가 아니라 나의 속도로 — <em>오늘도 혼자 방에서 해낸다</em>.
     </p>
 

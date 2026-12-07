@@ -57,6 +57,7 @@
 | `assets/texture/hanji.webp` | 런처 한지 지면 텍스처 |
 | `app-ads.txt` | AdMob 인증 파일. 루트 위치를 유지하며 삭제 금지. 도메인 변경 시 AdMob 콘솔의 개발자 사이트 주소도 함께 변경 |
 | `CNAME` | 커스텀 도메인 `ilbbang.com`. 삭제하면 도메인이 해제된다 |
+| `robots.txt`, `sitemap.xml`, `404.html` | 검색엔진 크롤링 규칙(`ilbbang.com/sitemap.xml`), 공개 진입 URL 8종 사이트맵, GitHub Pages 404 안내 페이지 |
 | `games/match3/` | 과일 친구 매치 3 게임 (WebP 자산 포함) |
 | `games/soccer/` | 의존성 없는 Canvas 2D 축구 게임 |
 | `games/jigsaw/` | 의존성 없는 HTML5 Canvas 2D 50가지 견종 직소 퍼즐 게임 (`menu/hero_jigsaw.webp` 포함) |
@@ -65,7 +66,8 @@
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js` 등). 번들이 재생성되면 여기서 복구한다 |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. 번들이 재생성되면 여기서 복구한다 |
+| `tools/vendor/react-18.3.1/` | `patch-launcher-optimize.js`가 번들에 주입하는 React/ReactDOM 18.3.1 production UMD 빌드 (MIT 라이선스) |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. Git 추적 제외 |
 | `.nojekyll` | GitHub Pages에 필요. 삭제 금지 |
 

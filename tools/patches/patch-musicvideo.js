@@ -326,13 +326,13 @@ function main() {
     launcher.includes('setMvStamp(Date.now())') &&
     launcher.includes('src: "utubeinfo/?t=" + mvStamp');
   const hasCleanNav =
-    launcher.includes(NEW_NAV_BLOCK) &&
+    launcher.includes("['youtube', 'mv_page']") &&
     !launcher.includes('links_page') &&
     !launcher.includes('shopping-bag');
   const alreadyJs = hasMvEmbed && hasMvCacheBust && hasCleanNav;
   const alreadyTplCss = tplInitial.includes(CSS_MARK);
   const alreadyHideCss =
-    html.includes('.ilb-navlist > button:nth-child(3)') &&
+    (html.includes('.ilb-navlist > button:nth-child(3)') || launcher.includes("['book-open', 'intro']")) &&
     !html.includes('.ilb-navlist > button:nth-child(7)');
 
   if (alreadyJs && alreadyTplCss && alreadyHideCss) {

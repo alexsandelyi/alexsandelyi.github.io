@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.min.js';
 import { buildRoundRoom, DOME_SCALE_Y, ROOM_RADIUS, WALK_RADIUS } from './room-scene.js';
-import { AVATAR_PRESETS, buildAvatarSpriteSheet } from './avatar-sprites.js';
+import { AVATAR_PRESETS, buildAvatarPreviewDataUrl } from './avatar-sprites.js';
 import { AvatarEntity } from './avatar.js';
 
 const STORAGE_KEY = 'ilb_round_room_profile_v1';
@@ -80,12 +80,36 @@ const chatMessagesEl = document.getElementById('chat-messages');
 const chatForm = document.getElementById('chat-form');
 const chatInput = document.getElementById('chat-input');
 
+function showWebGLFallback() {
+  window.__roomError = true;
+  if (!loadingOverlay) return;
+  loadingOverlay.classList.remove('hidden');
+  const spinner = loadingOverlay.querySelector('.loading-spinner');
+  const textEl = loadingOverlay.querySelector('.loading-text');
+  if (spinner) spinner.classList.add('hidden');
+  if (textEl) {
+    textEl.textContent = '3D 화면(WebGL)을 시작할 수 없습니다. 브라우저의 하드웨어 가속 설정을 확인하거나 다른 브라우저로 접속해 주세요.';
+    textEl.classList.add('is-error');
+  }
+}
+
 // Renderer & Scene setup
-const renderer = new THREE.WebGLRenderer({
-  canvas,
-  antialias: true,
-  powerPreference: 'high-performance',
-});
+let renderer = null;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+} catch {
+  showWebGLFallback();
+}
+
+if (renderer) {
+  initRoom(renderer);
+}
+
+function initRoom(renderer) {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
@@ -134,8 +158,7 @@ scene.add(touchRingMesh);
 // Build preset picker cards using front-idle sprite previews
 const presetButtons = new Map();
 for (const preset of AVATAR_PRESETS) {
-  const { previewDataUrl, texture } = buildAvatarSpriteSheet(preset);
-  texture.dispose();
+  const previewDataUrl = buildAvatarPreviewDataUrl(preset);
 
   const btn = document.createElement('button');
   btn.type = 'button';
@@ -360,6 +383,7 @@ function returnToEntry() {
   document.body.classList.remove('is-playing');
   exitRoomPointerLock();
   pauseOverlay.classList.add('hidden');
+  pauseOverlay.setAttribute('aria-hidden', 'true');
   entryOverlay.classList.remove('hidden');
   entryOverlay.setAttribute('aria-hidden', 'false');
   hudEl.classList.add('hidden');
@@ -373,12 +397,14 @@ function openPauseMenu() {
   document.body.classList.remove('is-playing');
   exitRoomPointerLock();
   pauseOverlay.classList.remove('hidden');
+  pauseOverlay.setAttribute('aria-hidden', 'false');
 }
 
 function resumeRoom() {
   if (!isEntered) return;
   isMenuOpen = false;
   pauseOverlay.classList.add('hidden');
+  pauseOverlay.setAttribute('aria-hidden', 'true');
   if (isInversionActive()) {
     document.body.classList.remove('is-playing');
     document.body.classList.add('is-inverted');
@@ -410,6 +436,7 @@ function enterRoom(customNickname, customPresetId) {
   entryOverlay.classList.add('hidden');
   entryOverlay.setAttribute('aria-hidden', 'true');
   pauseOverlay.classList.add('hidden');
+  pauseOverlay.setAttribute('aria-hidden', 'true');
   hudEl.classList.remove('hidden');
   hudEl.setAttribute('aria-hidden', 'false');
   document.body.classList.add('is-playing');
@@ -467,19 +494,27 @@ btnExitRoom.addEventListener('click', () => {
   returnToEntry();
 });
 
+let wasPointerLocked = false;
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement === canvas) {
+  const locked = document.pointerLockElement === canvas;
+  if (locked) {
+    wasPointerLocked = true;
     if (isEntered) {
       isMenuOpen = false;
       pauseOverlay.classList.add('hidden');
+      pauseOverlay.setAttribute('aria-hidden', 'true');
       if (isInversionActive()) {
         exitRoomPointerLock();
       } else {
         document.body.classList.add('is-playing');
       }
     }
-  } else if (isEntered && !isMenuOpen && !isInversionActive() && isDesktopPointer()) {
-    openPauseMenu();
+  } else {
+    const hadLock = wasPointerLocked;
+    wasPointerLocked = false;
+    if (hadLock && isEntered && !isMenuOpen && !isInversionActive() && isDesktopPointer()) {
+      openPauseMenu();
+    }
   }
 });
 
@@ -487,9 +522,15 @@ document.addEventListener('pointerlockchange', () => {
 window.addEventListener('keydown', (e) => {
   if (!isEntered) return;
   if (e.code === 'Escape') {
+    e.preventDefault();
+    if (document.activeElement === chatInput) {
+      chatInput.blur();
+      return;
+    }
     if (!isMenuOpen) {
-      e.preventDefault();
       openPauseMenu();
+    } else {
+      resumeRoom();
     }
     return;
   }
@@ -516,7 +557,7 @@ function applyMouseLookDelta(dx, dy) {
 
 // Middle mouse (wheel button) hold = free camera orbit only; released = camera + avatar turn together
 window.addEventListener('mousedown', (e) => {
-  if (!isEntered || isMenuOpen) return;
+  if (!isEntered || isMenuOpen || isInversionActive()) return;
   if (e.button === 1) {
     e.preventDefault();
     isWheelHeld = true;
@@ -1030,13 +1071,50 @@ entryOverlay.classList.remove('hidden');
 entryOverlay.setAttribute('aria-hidden', 'false');
 
 let lastNow = performance.now();
+let rafId = 0;
+
+function stopLoop() {
+  if (rafId) {
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+  }
+}
+
+function startLoop() {
+  if (rafId || document.hidden) return;
+  lastNow = performance.now();
+  rafId = requestAnimationFrame(animate);
+}
+
 function animate(now) {
+  rafId = 0;
+  if (document.hidden) return;
   const dt = (now - lastNow) / 1000;
   lastNow = now;
   step(dt);
-  requestAnimationFrame(animate);
+  rafId = requestAnimationFrame(animate);
 }
-requestAnimationFrame(animate);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    stopLoop();
+    clearInputs();
+  } else {
+    startLoop();
+  }
+});
+
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  stopLoop();
+});
+
+canvas.addEventListener('webglcontextrestored', () => {
+  step(1 / 60);
+  startLoop();
+});
+
+startLoop();
 
 // Deterministic verification hook
 window.__roomDebug = {
@@ -1075,6 +1153,7 @@ window.__roomDebug = {
       isEntered,
       isMenuOpen,
       isWheelHeld,
+      isLoopActive: rafId !== 0,
       isPlayingCursorHidden: document.body.classList.contains('is-playing'),
       roomElapsed,
       timerText: hudTimerEl ? hudTimerEl.textContent : null,
@@ -1113,3 +1192,4 @@ window.__roomDebug = {
     };
   },
 };
+}

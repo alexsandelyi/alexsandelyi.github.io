@@ -187,7 +187,7 @@ function main() {
 
   const hasHash = launcher.includes("if (window.location.hash === '#petsdog') return 'petsdog'");
   const hasOpen = launcher.includes('const openPetsDog =');
-  const hasNav = launcher.includes("['gamepad-2', '게임'], ['circle-user-round', 'room'], ['paw-print', 'petsdog'], ['youtube', 'mv_page'], ['sparkles', 'aimedia'], ['book-open', 'intro']");
+  const hasNav = launcher.includes("['paw-print', 'petsdog']") && launcher.includes('openPetsDog');
   const hasRoot = launcher.includes('ilb-root is-petsdog');
   const hasFrame = launcher.includes('ilb-petsdog-frame') && launcher.includes('src: "apps/petsdog/"');
   const hasCss = tplInit.includes(PETSDOG_STYLE);

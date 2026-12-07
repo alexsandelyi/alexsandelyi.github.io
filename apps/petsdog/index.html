@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일빵 — 댕댕이와 함께 Android 앱</title>
+<meta name="theme-color" content="#F9F9F7">
+<meta name="description" content="댕댕이와 함께 — 반려견 일정 관리, 사료 기록, 50견종 직소 퍼즐을 담은 일빵 Android 앱 소개 및 APK 다운로드.">
+<link rel="canonical" href="https://ilbbang.com/apps/petsdog/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="일빵 (IlBBANG)">
+<meta property="og:title" content="일빵 — 댕댕이와 함께 Android 앱">
+<meta property="og:description" content="반려견 일정 관리, 사료 기록, 50견종 직소 퍼즐을 담은 일빵 Android 앱 소개 및 APK 다운로드.">
+<meta property="og:url" content="https://ilbbang.com/apps/petsdog/">
+<meta property="og:image" content="https://ilbbang.com/assets/brand/apple-touch-icon.png">
+<link rel="icon" href="../../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../../assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../../assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
@@ -705,7 +718,13 @@
     pointer-events:none;
     z-index:20;
     transition:opacity .2s ease, transform .2s ease;
-    white-space:nowrap;
+    max-width:calc(100vw - 32px);
+    white-space:normal;
+    text-align:center;
+  }
+  .btn-download:focus-visible,.btn-ghost:focus-visible,.copy-btn:focus-visible,.swatch:focus-visible,.policy-links a:focus-visible{
+    outline:2px solid var(--gold);
+    outline-offset:3px;
   }
   .toast.is-show{
     opacity:1;
@@ -742,6 +761,7 @@
             data-apk-link
             href="https://github.com/alexsandelyi/alexsandelyi.github.io/releases/download/petsdog-v1.0.1/petsdog-v1.0.1.apk"
             download="petsdog-v1.0.1.apk"
+            rel="noopener noreferrer"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -823,10 +843,10 @@
           </div>
           <div class="screen-stage">
             <div class="phone-frame">
-              <img src="img/screen-feed.webp" alt="Paging3 기반 하루하루 사진·영상 일기장 피드 화면" loading="lazy">
+              <img src="img/screen-feed.webp" alt="Paging3 기반 하루하루 사진·영상 일기장 피드 화면" width="339" height="827" loading="lazy">
             </div>
             <div class="phone-frame wide">
-              <img src="img/screen-start.webp" alt="댕댕이와 함께 시작 화면 — 새로 시작하기 및 백업 파일에서 복원" loading="lazy">
+              <img src="img/screen-start.webp" alt="댕댕이와 함께 시작 화면 — 새로 시작하기 및 백업 파일에서 복원" width="488" height="283" loading="lazy">
             </div>
           </div>
         </article>
@@ -849,10 +869,10 @@
           </div>
           <div class="screen-stage">
             <div class="phone-frame">
-              <img src="img/screen-puzzle-play.webp" alt="직소 퍼즐 플레이 화면" loading="lazy">
+              <img src="img/screen-puzzle-play.webp" alt="직소 퍼즐 플레이 화면" width="542" height="783" loading="lazy">
             </div>
             <div class="phone-frame">
-              <img src="img/screen-puzzle-done.webp" alt="직소 퍼즐 완성 축하 화면" loading="lazy">
+              <img src="img/screen-puzzle-done.webp" alt="직소 퍼즐 완성 축하 화면" width="542" height="783" loading="lazy">
             </div>
           </div>
         </article>
@@ -875,10 +895,10 @@
           </div>
           <div class="screen-stage">
             <div class="phone-frame">
-              <img src="img/screen-schedule-input.webp" alt="캘린더 일정 및 알람 등록 화면" loading="lazy">
+              <img src="img/screen-schedule-input.webp" alt="캘린더 일정 및 알람 등록 화면" width="288" height="646" loading="lazy">
             </div>
             <div class="phone-frame">
-              <img src="img/screen-schedule-list.webp" alt="날짜별 스케줄 목록 및 수정·삭제 화면" loading="lazy">
+              <img src="img/screen-schedule-list.webp" alt="날짜별 스케줄 목록 및 수정·삭제 화면" width="276" height="593" loading="lazy">
             </div>
           </div>
         </article>
@@ -901,7 +921,7 @@
           </div>
           <div class="screen-stage">
             <div class="phone-frame wide">
-              <img src="img/screen-breed.webp" alt="618종 견종 사전 초성 검색 화면" loading="lazy">
+              <img src="img/screen-breed.webp" alt="618종 견종 사전 초성 검색 화면" width="399" height="355" loading="lazy">
             </div>
           </div>
         </article>
@@ -924,7 +944,7 @@
           </div>
           <div class="screen-stage">
             <div class="phone-frame wide">
-              <img src="img/screen-backup.webp" alt="백업 비밀번호 설정 다이얼로그 화면" loading="lazy">
+              <img src="img/screen-backup.webp" alt="백업 비밀번호 설정 다이얼로그 화면" width="320" height="261" loading="lazy">
             </div>
           </div>
         </article>
@@ -959,14 +979,14 @@
               </div>
             </div>
             <div class="swatches" role="group" aria-label="앱 테마 색상 미리보기 선택">
-              <button type="button" class="swatch is-active" style="background:#7C98AB" data-rail="#7C98AB" data-accent="#E85D4C" data-name="블루 그레이" aria-label="블루 그레이"></button>
-              <button type="button" class="swatch" style="background:#7F9F8A" data-rail="#7F9F8A" data-accent="#D44B3A" data-name="세이지 그린" aria-label="세이지 그린"></button>
-              <button type="button" class="swatch" style="background:#A593B8" data-rail="#A593B8" data-accent="#8E5F06" data-name="라벤더" aria-label="라벤더"></button>
-              <button type="button" class="swatch" style="background:#D88FA0" data-rail="#D88FA0" data-accent="#C2185B" data-name="로즈 핑크" aria-label="로즈 핑크"></button>
-              <button type="button" class="swatch" style="background:#C2986B" data-rail="#C2986B" data-accent="#8E5F06" data-name="카라멜" aria-label="카라멜"></button>
-              <button type="button" class="swatch" style="background:#6CB4B8" data-rail="#6CB4B8" data-accent="#1E7A6D" data-name="민트" aria-label="민트"></button>
-              <button type="button" class="swatch" style="background:#D4AC5A" data-rail="#D4AC5A" data-accent="#8E5F06" data-name="골드" aria-label="골드"></button>
-              <button type="button" class="swatch" style="background:#4A4A4A" data-rail="#4A4A4A" data-accent="#E85D4C" data-name="차콜" aria-label="차콜"></button>
+              <button type="button" class="swatch is-active" style="background:#7C98AB" data-rail="#7C98AB" data-accent="#E85D4C" data-name="블루 그레이" aria-label="블루 그레이" aria-pressed="true"></button>
+              <button type="button" class="swatch" style="background:#7F9F8A" data-rail="#7F9F8A" data-accent="#D44B3A" data-name="세이지 그린" aria-label="세이지 그린" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#A593B8" data-rail="#A593B8" data-accent="#8E5F06" data-name="라벤더" aria-label="라벤더" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#D88FA0" data-rail="#D88FA0" data-accent="#C2185B" data-name="로즈 핑크" aria-label="로즈 핑크" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#C2986B" data-rail="#C2986B" data-accent="#8E5F06" data-name="카라멜" aria-label="카라멜" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#6CB4B8" data-rail="#6CB4B8" data-accent="#1E7A6D" data-name="민트" aria-label="민트" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#D4AC5A" data-rail="#D4AC5A" data-accent="#8E5F06" data-name="골드" aria-label="골드" aria-pressed="false"></button>
+              <button type="button" class="swatch" style="background:#4A4A4A" data-rail="#4A4A4A" data-accent="#E85D4C" data-name="차콜" aria-label="차콜" aria-pressed="false"></button>
             </div>
           </div>
         </article>
@@ -1076,6 +1096,7 @@
         data-apk-link
         href="https://github.com/alexsandelyi/alexsandelyi.github.io/releases/download/petsdog-v1.0.1/petsdog-v1.0.1.apk"
         download="petsdog-v1.0.1.apk"
+        rel="noopener noreferrer"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1100,13 +1121,16 @@
 
   <script>
     (function () {
-      // 로컬 테스트 환경에서는 tmp에 빌드된 로컬 APK로 연결하고, 배포 환경에서는 GitHub Releases URL을 유지한다.
+      // 로컬 테스트 환경에서는 tmp에 빌드된 로컬 APK가 실제로 있을 때만 연결하고, 없으면 GitHub Releases URL을 유지한다.
       var h = location.hostname;
-      if (h === '127.0.0.1' || h === 'localhost') {
-        var links = document.querySelectorAll('[data-apk-link]');
-        for (var i = 0; i < links.length; i++) {
-          links[i].setAttribute('href', '../../tmp/petsdog-v1.0.1.apk');
-        }
+      if ((h === '127.0.0.1' || h === 'localhost') && window.fetch) {
+        fetch('../../tmp/petsdog-v1.0.1.apk', { method: 'HEAD' }).then(function (res) {
+          if (!res.ok) return;
+          var links = document.querySelectorAll('[data-apk-link]');
+          for (var i = 0; i < links.length; i++) {
+            links[i].setAttribute('href', '../../tmp/petsdog-v1.0.1.apk');
+          }
+        }).catch(function () {});
       }
 
       // 30가지 테마 색상 중 대표 팔레트 미리보기 전환
@@ -1117,8 +1141,12 @@
       var swatches = document.querySelectorAll('.swatch');
       for (var j = 0; j < swatches.length; j++) {
         swatches[j].addEventListener('click', function () {
-          for (var k = 0; k < swatches.length; k++) swatches[k].classList.remove('is-active');
+          for (var k = 0; k < swatches.length; k++) {
+            swatches[k].classList.remove('is-active');
+            swatches[k].setAttribute('aria-pressed', 'false');
+          }
           this.classList.add('is-active');
+          this.setAttribute('aria-pressed', 'true');
           var rail = this.getAttribute('data-rail');
           var accent = this.getAttribute('data-accent');
           var name = this.getAttribute('data-name');
@@ -1147,8 +1175,10 @@
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
         document.body.removeChild(ta);
+        return Boolean(ok);
       }
       document.addEventListener('click', function (ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('.copy-btn') : null;
@@ -1159,12 +1189,14 @@
           navigator.clipboard.writeText(val).then(function () {
             showToast('APK SHA-256 해시를 복사했어요');
           }).catch(function () {
-            fallbackCopy(val);
-            showToast('APK SHA-256 해시를 복사했어요');
+            showToast(fallbackCopy(val)
+              ? 'APK SHA-256 해시를 복사했어요'
+              : '복사에 실패했어요 · 해시를 직접 선택해 복사해 주세요');
           });
         } else {
-          fallbackCopy(val);
-          showToast('APK SHA-256 해시를 복사했어요');
+          showToast(fallbackCopy(val)
+            ? 'APK SHA-256 해시를 복사했어요'
+            : '복사에 실패했어요 · 해시를 직접 선택해 복사해 주세요');
         }
       });
     })();

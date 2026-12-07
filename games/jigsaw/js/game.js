@@ -55,6 +55,10 @@
   };
 
   const imageCache = Object.create(null);
+  let sessionToken = 0;
+  let splitTimer = 0;
+  let celebrationRaf = 0;
+  let isSplitting = false;
 
   const state = {
     phase: 'menu',
@@ -157,6 +161,20 @@
     els.modeToggleLabel.textContent = is32 ? '32조각 (4×8)' : '64조각 (8×8)';
   }
 
+  function cancelPendingAsync() {
+    sessionToken += 1;
+    if (splitTimer) {
+      clearTimeout(splitTimer);
+      splitTimer = 0;
+    }
+    isSplitting = false;
+    if (celebrationRaf) {
+      cancelAnimationFrame(celebrationRaf);
+      celebrationRaf = 0;
+    }
+    input.cancelInteractions();
+  }
+
   function stopCountdown() {
     if (state.countdownTimer) {
       clearInterval(state.countdownTimer);
@@ -167,6 +185,10 @@
   }
 
   function stopCelebration() {
+    if (celebrationRaf) {
+      cancelAnimationFrame(celebrationRaf);
+      celebrationRaf = 0;
+    }
     if (state.celebration) {
       state.celebration.stop();
       state.celebration = null;
@@ -194,6 +216,8 @@
     if (p !== 'play') {
       state.magnifier.locked = false;
       state.magnifier.active = false;
+      state.magnifier.draggingBtn = false;
+      state.magnifier.pointerId = null;
       els.btnMagnifier.classList.remove('is-active');
       els.btnMagnifier.setAttribute('aria-pressed', 'false');
     }
@@ -203,6 +227,7 @@
   }
 
   function enterMenuPhase() {
+    cancelPendingAsync();
     stopCountdown();
     stopCelebration();
     ui.closeDrawer();
@@ -210,6 +235,9 @@
     state.phase = 'menu';
     state.previewedPieceId = null;
     state.drag = null;
+    state.returnAnim = null;
+    state.snapFlash = null;
+    els.loadingOverlay.hidden = true;
     syncModeButtons();
     syncSoundButtons();
     syncMenuSaveHint();
@@ -217,6 +245,7 @@
   }
 
   function enterSelectPhase(openBreedDrawer) {
+    cancelPendingAsync();
     stopCountdown();
     stopCelebration();
     ui.closeMoreMenu();
@@ -230,22 +259,24 @@
     ensurePreviewEdges();
     syncModeButtons();
     updatePhaseVisibility();
-    loadAndShowBreed(state.breedId).then(function () {
-      if (openBreedDrawer) ui.openDrawer(state.breedId);
+    loadAndShowBreed(state.breedId).then(function (ok) {
+      if (ok && openBreedDrawer && state.phase === 'select') ui.openDrawer(state.breedId);
     });
   }
 
   function loadAndShowBreed(breedId) {
     const breed = Catalog.findBreed(breedId);
+    const myToken = sessionToken;
     els.breedTag.textContent = breed.name;
     els.loadingOverlay.hidden = false;
     return loadImage(breed.id).then(function (img) {
-      if (state.breedId !== breed.id) return false;
+      if (myToken !== sessionToken || state.breedId !== breed.id) return false;
       state.currentImage = img;
       els.loadingOverlay.hidden = true;
       renderer.resizeAndRender();
       return true;
     }).catch(function () {
+      if (myToken !== sessionToken || state.breedId !== breed.id) return false;
       els.loadingOverlay.hidden = true;
       ui.showToast('이미지를 불러오지 못했습니다.');
       return false;
@@ -254,6 +285,7 @@
 
   function enterPreparePhase() {
     if (!state.currentImage) return;
+    cancelPendingAsync();
     stopCountdown();
     ui.closeDrawer();
     state.phase = 'prepare';
@@ -266,6 +298,7 @@
     Audio.playTick(state.countdownSec);
 
     state.countdownTimer = setInterval(function () {
+      if (document.hidden) return;
       state.countdownSec -= 1;
       if (state.countdownSec <= 0) {
         stopCountdown();
@@ -286,10 +319,18 @@
 
   function commitSplitPuzzle(loadedState) {
     stopCountdown();
-    if (!state.currentImage) return;
+    if (isSplitting || !state.currentImage) return;
+    isSplitting = true;
+    const myToken = ++sessionToken;
     els.loadingOverlay.hidden = false;
 
-    setTimeout(function () {
+    splitTimer = setTimeout(function () {
+      splitTimer = 0;
+      isSplitting = false;
+      if (myToken !== sessionToken) {
+        els.loadingOverlay.hidden = true;
+        return;
+      }
       const spec = modeSpec();
       const rows = loadedState ? loadedState.rows : spec.rows;
       const cols = loadedState ? loadedState.cols : spec.cols;
@@ -389,6 +430,10 @@
   }
 
   function enterCompletePhase() {
+    cancelPendingAsync();
+    stopCountdown();
+    stopCelebration();
+    const myToken = sessionToken;
     state.phase = 'complete';
     state.previewedPieceId = null;
     state.drag = null;
@@ -401,7 +446,9 @@
     els.completeTitle.classList.remove('is-shown', 'is-fading');
     els.completeActions.classList.remove('is-shown');
 
-    requestAnimationFrame(function () {
+    celebrationRaf = requestAnimationFrame(function () {
+      celebrationRaf = 0;
+      if (myToken !== sessionToken || state.phase !== 'complete') return;
       state.celebration = new global.JigsawEffects.CelebrationController(
         els.celebrationCanvas,
         els.completeGridCanvas,
@@ -443,6 +490,11 @@
     if (res.status === 'missing') { ui.showToast('저장 ' + slot + '에 데이터가 없습니다.'); return; }
     if (res.status === 'corrupted') { ui.showToast('저장 ' + slot + ' 데이터가 손상되어 삭제했습니다.'); return; }
     const d = res.data;
+    stopCountdown();
+    stopCelebration();
+    ui.closeDrawer();
+    cancelPendingAsync();
+    const myToken = sessionToken;
     state.breedId = Catalog.findBreed(d.breedId).id;
     state.gridMode = Catalog.GRID_MODES[d.gridMode] ? d.gridMode : 'GRID_32';
     state.seed = d.seed;
@@ -450,10 +502,12 @@
     syncModeButtons();
     els.loadingOverlay.hidden = false;
     loadImage(state.breedId).then(function (img) {
+      if (myToken !== sessionToken) return;
       state.currentImage = img;
       commitSplitPuzzle(d);
       ui.showToast('저장 ' + slot + '에서 불러왔습니다.');
     }).catch(function () {
+      if (myToken !== sessionToken) return;
       els.loadingOverlay.hidden = true;
       ui.showToast('저장된 이미지를 불러오지 못했습니다.');
     });

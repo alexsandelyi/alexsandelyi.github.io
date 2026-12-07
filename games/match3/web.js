@@ -78,24 +78,35 @@
     }, 120000);
   }
   function menu() {
-    clearTimeout(timer); frame?.remove(); frame = null;
+    clearTimeout(timer);
+    ready = false; paused = false; failed = false;
+    frame?.remove(); frame = null;
     $('game').hidden = true; $('menu').hidden = false;
     renderMenu(); $('play').focus();
   }
   function setPaused(value) {
-    if (!ready || failed) return;
-    paused = value;
-    frame.contentWindow.setMatch3Paused?.(value);
-    frame.style.pointerEvents = value ? 'none' : '';
-    if (!value) { $('cover').hidden = true; frame.contentWindow.focus(); }
-    $('pause').textContent = value ? '계속하기' : '일시정지';
-    $('pause').setAttribute('aria-pressed', String(value));
+    if (!frame || !ready || failed) return;
+    paused = !!value;
+    try { frame.contentWindow?.setMatch3Paused?.(paused); } catch {}
+    frame.style.pointerEvents = paused ? 'none' : '';
+    if (paused) {
+      cover('잠시 쉬는 중', '계속하기를 누르면 이어서 플레이해요.', '계속하기');
+      if (!document.hidden) $('continue').focus();
+    } else {
+      $('cover').hidden = true;
+      try { frame.contentWindow?.focus?.(); } catch {}
+    }
+    $('pause').textContent = paused ? '계속하기' : '일시정지';
+    $('pause').setAttribute('aria-pressed', String(paused));
   }
   window.addEventListener('message', event => {
     if (!frame || event.origin !== location.origin || event.data?.source !== 'ilbbang-match3') return;
+    const frameWin = frame.contentWindow;
+    if (!frameWin) return;
     // GWT executes in its own hidden module iframe; accept only our current game's two windows.
-    const moduleWindow = frame.contentWindow.document.getElementById('match3')?.contentWindow;
-    if (event.source !== frame.contentWindow && event.source !== moduleWindow) return;
+    let moduleWindow = null;
+    try { moduleWindow = frameWin.document?.getElementById('match3')?.contentWindow || null; } catch {}
+    if (event.source !== frameWin && event.source !== moduleWindow) return;
     const {type, detail} = event.data;
     if (type === 'loading' && !ready && !failed) {
       const percent = Number(detail);
@@ -103,9 +114,10 @@
         $('cover-detail').textContent = `게임 준비 중 ${Math.min(100, Math.max(0, Math.round(percent)))}%`;
       }
     }
-    else if (type === 'error') { failed = true; clearTimeout(timer); cover('잠시 문제가 생겼어요', detail); }
+    else if (type === 'error') { failed = true; clearTimeout(timer); cover('잠시 문제가 생겼어요', detail || '다시 불러오기를 눌러 주세요.'); }
     else if (type === 'restart') start();
     else if (type === 'menu') menu();
+    else if (type === 'escape' && !$('game').hidden && ready && !failed) setPaused(!paused);
     else if (type === 'playing' && !failed) {
       clearTimeout(timer);
       if (!ready) {
@@ -123,6 +135,9 @@
   $('pause').addEventListener('click', () => setPaused(!paused));
   $('sound').addEventListener('click', () => { write(soundKey, read(soundKey, 'true') === 'false'); renderMenu(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPaused(true); });
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.repeat && !$('game').hidden && ready && !failed) setPaused(!paused);
+  });
   window.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('resize', resize);
   renderMenu();

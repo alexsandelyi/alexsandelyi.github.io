@@ -355,41 +355,6 @@ export function createSoftShadowTexture() {
 }
 
 /**
- * Generates a twilight sky dome texture with gentle gradient and soft stars.
- * @returns {THREE.CanvasTexture}
- */
-export function createTwilightSkyTexture() {
-  const W = 1024;
-  const H = 512;
-  const rand = createPRNG(314159);
-  const canvas = makeCanvas(W, H);
-  const ctx = canvas.getContext('2d');
-
-  const grad = ctx.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, '#071436');
-  grad.addColorStop(0.35, '#0e2861');
-  grad.addColorStop(0.68, '#1b4798');
-  grad.addColorStop(1, '#153878');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, H);
-
-  for (let i = 0; i < 160; i++) {
-    const x = rand() * W;
-    const y = rand() * H * 0.56;
-    const r = 0.6 + rand() * 1.4;
-    const alpha = 0.25 + rand() * 0.6;
-    ctx.fillStyle = `rgba(218, 236, 255, ${alpha})`;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/**
  * Generates seamless spherical dome blue stone masonry textures (apex at top -> rim at bottom).
  * @returns {{ map: THREE.CanvasTexture, bumpMap: THREE.CanvasTexture, roughnessMap: THREE.CanvasTexture }}
  */

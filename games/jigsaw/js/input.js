@@ -8,8 +8,26 @@
   const DRAG_THRESHOLD_PX = 5;
 
   function setupInput(els, state, renderer, hooks) {
+    function cancelInteractions() {
+      let changed = false;
+      if (state.drag) {
+        state.drag = null;
+        hooks.renderTray();
+        changed = true;
+      }
+      if (state.magnifier.draggingBtn) {
+        state.magnifier.draggingBtn = false;
+        state.magnifier.pointerId = null;
+        state.magnifier.active = false;
+        changed = true;
+      }
+      if (changed) {
+        renderer.scheduleOverlay();
+      }
+    }
+
     function startPieceDragFromSlot(e, slotEl) {
-      if (state.phase !== 'play' || state.magnifier.locked) return;
+      if (state.phase !== 'play' || state.magnifier.locked || state.drag) return;
       Audio.unlock();
       const pieceId = Number(slotEl.dataset.pieceId);
       const piece = state.pieces.find(function (p) { return p.id === pieceId; });
@@ -55,12 +73,12 @@
         return;
       }
 
-      if (state.previewedPieceId != null && state.layout) {
+      if (!state.drag && state.previewedPieceId != null && state.layout) {
         const metrics = renderer.boardPieceScreenSize();
         const pr = renderer.getPreviewPieceRect(metrics, sr);
         const piece = state.pieces.find(function (p) { return p.id === state.previewedPieceId; });
         if (
-          piece && pr &&
+          piece && !state.placedIds.has(piece.id) && pr &&
           lx >= pr.left && lx <= pr.left + pr.width &&
           ly >= pr.top && ly <= pr.top + pr.height
         ) {
@@ -189,7 +207,15 @@
     }
 
     global.addEventListener('pointerup', finishPointer);
-    global.addEventListener('pointercancel', finishPointer);
+    global.addEventListener('pointercancel', function (e) {
+      const matchesDrag = state.drag && e.pointerId === state.drag.pointerId;
+      const matchesMag = state.magnifier.draggingBtn && e.pointerId === state.magnifier.pointerId;
+      if (matchesDrag || matchesMag) cancelInteractions();
+    });
+    global.addEventListener('blur', cancelInteractions);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) cancelInteractions();
+    });
 
     els.stage.addEventListener('pointermove', function (e) {
       if (state.phase === 'play' && state.magnifier.locked && !state.magnifier.draggingBtn) {
@@ -224,7 +250,8 @@
     });
 
     return {
-      startPieceDragFromSlot: startPieceDragFromSlot
+      startPieceDragFromSlot: startPieceDragFromSlot,
+      cancelInteractions: cancelInteractions
     };
   }
 

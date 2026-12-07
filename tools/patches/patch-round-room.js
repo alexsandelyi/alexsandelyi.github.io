@@ -222,7 +222,7 @@ function main() {
   const tplInit = JSON.parse(tplBlockInit.json);
 
   const hasState = launcher.includes("if (window.location.hash === '#room') return 'room'") && launcher.includes('const openRoom =');
-  const hasNav = launcher.includes("['gamepad-2', '게임'], ['circle-user-round', 'room'], ['youtube', 'mv_page'], ['book-open', 'intro']");
+  const hasNav = launcher.includes("['circle-user-round', 'room']") && launcher.includes('openRoom');
   const hasRoot = launcher.includes('ilb-root is-room');
   const hasRoomFrame = launcher.includes('ilb-room-frame') && launcher.includes('src: "room/"');
   const hasCss = tplInit.includes(ROUND_ROOM_STYLE);

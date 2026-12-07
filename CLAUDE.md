@@ -37,8 +37,7 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 2. 인증서가 발급된 뒤 Settings → Pages 에서 **Enforce HTTPS** 를 켠다.
 3. 라이브에서 `/`, `/app-ads.txt`, `/games/soccer/` 응답 코드를 확인한다.
 
-사이트 코드에는 절대 URL 이 하나도 없다(전부 상대경로). 도메인이 바뀌어도
-링크·자산은 그대로 동작한다.
+런타임 내비게이션·자산 경로는 상대경로(또는 `404.html`의 루트 기준 경로)로 동작하므로 도메인 변경 시에도 그대로 유지된다. SEO 메타데이터(`robots.txt`, `sitemap.xml`, `canonical`·OG 태그)만 `CNAME` 기준 `https://ilbbang.com`을 사용한다.
 
 ## 축구 게임은 완성 후 한 번에 공개한다
 
@@ -73,15 +72,17 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 | `games/match3/menu/hero_match3.webp`, `games/jigsaw/menu/hero_jigsaw.webp` | 런처 매치 3·직소 퍼즐 카드용 (배경+로고 합성). soccer.webp 도 로고 합성본 — 원본은 git 이력 |
 | `app-ads.txt` | AdMob 인증. **도메인 루트에 있어야 하므로 지우면 안 된다.** 도메인을 바꾸면 AdMob 콘솔의 개발자 사이트 주소도 함께 바꿔야 인증이 유지된다 |
 | `CNAME` | 커스텀 도메인 `ilbbang.com`. **지우면 도메인이 조용히 풀린다** |
+| `robots.txt`, `sitemap.xml`, `404.html` | 검색엔진 크롤링 안내(`ilbbang.com/sitemap.xml`), 공개 진입 URL 8종 사이트맵, GitHub Pages 404 안내 페이지 |
 | `games/match3/` | 과일 친구 매치 3 게임 |
 | `games/soccer/` | 동네 축구 11v11. 의존성 없는 Canvas 2D |
 | `games/jigsaw/` | 50가지 견종 직소 퍼즐. 의존성 없는 HTML5 Canvas 2D |
 | `games/soccer/js/` | 게임 코드 12개. 클래식 `<script src>` 로 순서대로 로드. 파일당 500줄 이하 |
-| `games/soccer/assets/players.png` | 선수 스프라이트 시트 17장. `tools/sprite-gen.py` 산출물 — 손으로 고치지 않는다 |
-| `tools/sprite-src/` | 손으로 그린 원본 일러스트. 이게 진짜 원본이다 (내려받기 폴더가 아니라) |
+| `games/soccer/assets/players.png` | 선수 스프라이트 시트 271칸(기존 포즈 15칸 + 이동 8방향×2프레임 + 액션 10종×8방향×3프레임). `tools/sprite-gen.py` 산출물 — 손으로 고치지 않는다 |
+| `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js` 등). **번들이 재생성되면 여기서 복구한다** |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. **번들이 재생성되면 여기서 복구한다** |
+| `tools/vendor/react-18.3.1/` | `patch-launcher-optimize.js`가 번들에 주입하는 React/ReactDOM 18.3.1 production UMD 빌드 (MIT 라이선스) |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. gitignore |
 | `.nojekyll` | Jekyll 우회. 이게 없을 때 Pages 빌드가 실패한 이력이 있다 |
 
@@ -98,9 +99,9 @@ cp 일빵-런처-확정안.html index.html
 **원본은 외부 도구가 재생성한다.** 2026-07-30 작업 중에만 두 번 통째로 바뀌었다(한 번은 웹폰트 278개가 시스템 폰트로 교체됨). 그래서:
 
 - 손으로 쓴 코드를 번들 안에 넣으면 다음 재생성 때 사라진다. 새 기능은 `games/` 처럼 번들 밖에 독립 파일로 둔다.
-- 번들을 고쳐야 하면 `tools/patches/patch-*.js` 스크립트로 만들어 재적용 가능하게 한다. **재생성 후에는 순서대로 다시 돌린다** — `patch-hanji.js`(테마) → `patch-musicvideo.js`(뮤직비디오) → `patch-game-stack.js`(게임 2단) → `patch-slim.js`(미사용 섹션·Babel 제거). 주요 패치는 `--check` 로 적용 여부를 알려준다.
+- 번들을 고쳐야 하면 `tools/patches/patch-*.js` 스크립트로 만들어 재적용 가능하게 한다. **재생성 후에는 순서대로 다시 돌린다** — `patch-hanji.js`(테마) → `patch-musicvideo.js`(뮤직비디오) → `patch-game-stack.js`(게임 2단) → `patch-slim.js`(미사용 섹션·Babel 제거) → 이후 메뉴 패치들 → `patch-launcher-optimize.js`(React production·인라인 아이콘·홈/소개 상단바 숨김·접근성) → `patch-seo.js`(`lang="ko"`·SEO 메타). 주요 패치는 `--check` 로 적용 여부를 알려준다.
 
-  `patch-fonts` `patch-gamelink` `patch-responsive` `patch-splash` 는 2026-07-30 에 한 번 적용해 지금 원본에 이미 들어 있다. 재생성으로 되돌아갔을 때를 위해 남겨둔 것이고 `--check` 가 없다 — 이미 적용된 상태에서 돌리면 `매칭 0건` 으로 멈춘다(파일은 안 고친다). **`patch-fonts` 만은 예외로 조건 없이 다시 쓴다** — 내용은 같지만 mtime 이 바뀐다.
+  `tools/patches/legacy/` 아래 `patch-fonts` `patch-gamelink` `patch-responsive` `patch-splash` 등은 초기 적용 후 현재 원본에 이미 들어 있거나 이후 패치로 대체되어 보관용으로 옮겨둔 것이다. **`patch-fonts` 만은 예외로 조건 없이 다시 쓴다** — 내용은 같지만 mtime 이 바뀐다.
 
   경로는 스크립트 위치 기준(`__dirname/../..`)이라 어느 디렉터리에서 불러도 저장소 루트의 원본을 잡는다.
 - 작업 시작 전 파일 크기·mtime 을 확인한다. 내가 쓰지 않았는데 바뀌어 있으면 사용자에게 먼저 알린다.

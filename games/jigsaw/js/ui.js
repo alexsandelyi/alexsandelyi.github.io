@@ -46,9 +46,13 @@
       btn.className = 'breed-item';
       btn.setAttribute('role', 'option');
       btn.dataset.breedId = breed.id;
-      btn.innerHTML =
-        '<span class="breed-num">' + (index + 1) + '.</span>' +
-        '<span>' + breed.name + '</span>';
+      const numSpan = document.createElement('span');
+      numSpan.className = 'breed-num';
+      numSpan.textContent = (index + 1) + '.';
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = breed.name;
+      btn.appendChild(numSpan);
+      btn.appendChild(nameSpan);
       btn.addEventListener('click', function () {
         global.JigsawAudio.playButton();
         selectBreed(breed.id, true);
@@ -80,6 +84,10 @@
       const activeBtn = itemMap[currentBreedId];
       if (activeBtn && activeBtn.scrollIntoView) {
         activeBtn.scrollIntoView({ block: 'nearest' });
+      }
+      const focusTarget = activeBtn || els.btnCloseDrawer;
+      if (focusTarget && focusTarget.focus) {
+        try { focusTarget.focus({ preventScroll: true }); } catch (_) { focusTarget.focus(); }
       }
     }
 
@@ -147,6 +155,10 @@
         trackingOpen = false;
         trackingClose = false;
       });
+      els.stage.addEventListener('pointercancel', function () {
+        trackingOpen = false;
+        trackingClose = false;
+      });
     })();
 
     // Dropdown menu
@@ -184,6 +196,16 @@
     document.addEventListener('click', function (e) {
       if (!els.moreMenu.hidden && !els.moreMenu.contains(e.target) && e.target !== els.btnMore) {
         closeMoreMenu();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (drawerOpen) {
+        closeDrawer();
+      } else if (!els.moreMenu.hidden) {
+        closeMoreMenu();
+        els.btnMore.focus();
       }
     });
 

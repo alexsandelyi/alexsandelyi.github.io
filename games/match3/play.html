@@ -6,11 +6,17 @@
   // The GWT runtime creates a second iframe inside this page. Relay its
   // lifecycle messages to web.js, and forward pause commands back to it.
   const source = 'ilbbang-match3';
-  window.addEventListener('message', event => {
-    if (event.data?.source !== source || event.source === window) return;
+  const relay = data => {
     let targetOrigin = '*';
     try { targetOrigin = window.parent.location.origin || '*'; } catch (ignored) {}
-    window.parent.postMessage(event.data, targetOrigin);
+    window.parent.postMessage(data, targetOrigin);
+  };
+  window.addEventListener('message', event => {
+    if (event.data?.source !== source || event.source === window) return;
+    relay(event.data);
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.repeat) relay({ source, type: 'escape' });
   });
   window.setMatch3Paused = value => {
     const moduleWindow = document.getElementById('match3')?.contentWindow;

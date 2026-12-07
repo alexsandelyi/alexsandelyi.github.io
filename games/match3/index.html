@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#173f2c">
   <meta name="description" content="과일을 맞추고 동물 친구들에게 먹이를 주세요. 일빵 Match 3 퍼즐 게임.">
   <title>Match 3 — 일빵</title>
+  <link rel="canonical" href="https://ilbbang.com/games/match3/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:site_name" content="일빵 (IlBBANG)">
+  <meta property="og:title" content="Match 3 — 일빵">
+  <meta property="og:description" content="과일을 맞추고 동물 친구들에게 먹이를 주세요. 일빵 Match 3 퍼즐 게임.">
+  <meta property="og:url" content="https://ilbbang.com/games/match3/">
+  <meta property="og:image" content="https://ilbbang.com/games/match3/menu/hero_match3.webp">
   <link rel="icon" href="../../favicon.ico" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="../../assets/brand/favicon-32.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../../assets/brand/apple-touch-icon.png">
@@ -14,7 +22,7 @@
 <body>
   <main id="app">
     <section id="menu" aria-label="Match 3 시작 화면">
-      <a class="home" href="../../">← 일빵으로</a>
+      <a class="home" href="../../#game">← 일빵으로</a>
       <div class="menu-content">
         <h1><img src="menu/start_title_match3.webp" alt="Match 3" width="860" height="409"></h1>
         <p class="intro">과일을 맞추고<br>동물 친구들의 배를 채워 주세요!</p>
@@ -30,7 +38,7 @@
       </div>
     </section>
     <section id="game" aria-label="Match 3 게임" hidden>
-      <header class="game-bar"><button id="back" type="button">← 메뉴</button><span id="stage-label"></span><button id="pause" type="button">일시정지</button></header>
+      <header class="game-bar"><button id="back" type="button">← 메뉴</button><span id="stage-label"></span><button id="pause" type="button" aria-pressed="false" disabled>일시정지</button></header>
       <div id="game-area"></div>
       <div id="cover" class="cover" role="status">
         <div class="cover-card"><h2 id="cover-title">친구를 만나러 가는 중</h2><p id="cover-detail">게임을 불러오고 있어요.</p><button id="continue" class="primary" type="button" hidden>게임 시작</button><button id="retry" class="secondary" type="button" hidden>다시 불러오기</button><button id="cover-menu" class="secondary" type="button">메뉴로</button></div>
@@ -38,6 +46,6 @@
     </section>
   </main>
   <noscript>이 게임을 플레이하려면 JavaScript를 켜 주세요.</noscript>
-  <script src="web.js?v=6"></script>
+  <script src="web.js?v=7"></script>
 </body>
 </html>

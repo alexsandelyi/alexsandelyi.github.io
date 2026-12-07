@@ -441,6 +441,28 @@ function drawCharacterFrame(ctx, cellX, cellY, preset, view, frameIdx) {
 }
 
 /**
+ * Builds a single front-idle preview PNG data URL for UI selection cards
+ * without generating the full 3x3 sprite sheet or allocating a WebGL texture.
+ * @param {object} preset
+ * @returns {string}
+ */
+export function buildAvatarPreviewDataUrl(preset) {
+  const cell = 256;
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = cell;
+  srcCanvas.height = cell;
+  const sCtx = srcCanvas.getContext('2d');
+  drawCharacterFrame(sCtx, 0, 0, preset, 'front', 0);
+
+  const previewCanvas = document.createElement('canvas');
+  previewCanvas.width = 160;
+  previewCanvas.height = 160;
+  const pCtx = previewCanvas.getContext('2d');
+  pCtx.drawImage(srcCanvas, 0, 0, cell, cell, 0, 0, 160, 160);
+  return previewCanvas.toDataURL('image/png');
+}
+
+/**
  * Builds a 3x3 sprite sheet texture (front, back, side x idle, walkA, walkB)
  * plus a front-idle preview data URL for UI selection cards.
  * @param {object} preset

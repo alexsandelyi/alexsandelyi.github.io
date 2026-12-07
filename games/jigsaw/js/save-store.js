@@ -36,6 +36,18 @@
     }
   }
 
+  function isValidPieceList(list, total, requireAll) {
+    if (!Array.isArray(list)) return false;
+    const seen = new Set();
+    for (let i = 0; i < list.length; i++) {
+      const id = list[i];
+      if (!Number.isInteger(id) || id < 0 || id >= total) return false;
+      seen.add(id);
+    }
+    if (requireAll) return list.length === total && seen.size === total;
+    return true;
+  }
+
   function loadSlot(slot) {
     try {
       const raw = localStorage.getItem(keyFor(slot));
@@ -44,14 +56,19 @@
       if (
         !parsed ||
         typeof parsed.breedId !== 'string' ||
-        typeof parsed.rows !== 'number' ||
-        typeof parsed.cols !== 'number' ||
-        !Array.isArray(parsed.placedIds) ||
-        !Array.isArray(parsed.pieceOrder)
+        !Number.isInteger(parsed.rows) || parsed.rows <= 0 || parsed.rows > 16 ||
+        !Number.isInteger(parsed.cols) || parsed.cols <= 0 || parsed.cols > 16 ||
+        typeof parsed.seed !== 'number' || !Number.isFinite(parsed.seed)
       ) {
         localStorage.removeItem(keyFor(slot));
         return { status: 'corrupted' };
       }
+      const total = parsed.rows * parsed.cols;
+      if (!isValidPieceList(parsed.pieceOrder, total, true) || !isValidPieceList(parsed.placedIds, total, false)) {
+        localStorage.removeItem(keyFor(slot));
+        return { status: 'corrupted' };
+      }
+      parsed.placedIds = Array.from(new Set(parsed.placedIds));
       return { status: 'ok', data: parsed };
     } catch (_) {
       try { localStorage.removeItem(keyFor(slot)); } catch (__) {}
@@ -65,6 +82,7 @@
     const d = res.data;
     const breed = global.JigsawCatalog.findBreed(d.breedId);
     const total = d.rows * d.cols;
+    if (!(total > 0)) return null;
     return breed.name + ' (' + d.placedIds.length + '/' + total + ')';
   }
 

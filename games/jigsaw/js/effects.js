@@ -88,7 +88,9 @@
     this.gridCanvas = gridCanvas;
     this.opts = options || {};
     this.rafId = 0;
+    this.timers = [];
     this.running = false;
+    this.reducedMotion = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     this.startTime = 0;
     this.lastTime = 0;
     this.confetti = [];
@@ -114,10 +116,6 @@
     this.w = w;
     this.h = h;
 
-    this.confetti = createConfetti(w, h);
-    this.bursts = createRocketBursts(w, h);
-    this.balloons = createBalloons(w, h);
-
     if (this.gridCanvas && this.opts.edges) {
       const gr = this.gridCanvas.getBoundingClientRect();
       this.gridCanvas.width = Math.max(1, Math.round(gr.width * dpr));
@@ -126,16 +124,49 @@
       this.gh = Math.max(1, gr.height);
     }
 
+    const self = this;
+    if (this.reducedMotion) {
+      const fxCtx = this.fxCanvas.getContext('2d');
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fxCtx.clearRect(0, 0, w, h);
+      if (this.gridCanvas) {
+        const gctx = this.gridCanvas.getContext('2d');
+        gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        gctx.clearRect(0, 0, this.gw || 1, this.gh || 1);
+      }
+      this.timers.push(setTimeout(function () {
+        if (!self.running) return;
+        self.titleTriggered = true;
+        if (self.opts.onShowTitle) self.opts.onShowTitle();
+      }, 120));
+      this.timers.push(setTimeout(function () {
+        if (!self.running) return;
+        self.buttonsTriggered = true;
+        if (self.opts.onShowButtons) self.opts.onShowButtons();
+      }, 360));
+      return;
+    }
+
+    this.confetti = createConfetti(w, h);
+    this.bursts = createRocketBursts(w, h);
+    this.balloons = createBalloons(w, h);
+
     this.startTime = performance.now();
     this.lastTime = this.startTime;
-    const self = this;
     function tick(now) {
       if (!self.running) return;
+      if (document.hidden) {
+        self.lastTime = now;
+        self.rafId = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, (now - self.lastTime) / 1000);
       self.lastTime = now;
       const elapsed = (now - self.startTime) / 1000;
       self.step(dt, elapsed);
-      self.rafId = requestAnimationFrame(tick);
+      if (self.running) {
+        self.rafId = requestAnimationFrame(tick);
+      }
     }
     this.rafId = requestAnimationFrame(tick);
   };
@@ -267,6 +298,10 @@
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
+    }
+    if (this.timers && this.timers.length) {
+      this.timers.forEach(clearTimeout);
+      this.timers = [];
     }
   };
 

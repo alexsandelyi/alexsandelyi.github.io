@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일빵 — 일빵뮤직</title>
+<meta name="theme-color" content="#F9F9F7">
+<meta name="description" content="일빵뮤직 — FL Studio로 직접 만든 자작곡을 감상할 수 있는 일빵 음악 플레이어.">
+<link rel="canonical" href="https://ilbbang.com/music/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="일빵 (IlBBANG)">
+<meta property="og:title" content="일빵 — 일빵뮤직">
+<meta property="og:description" content="FL Studio로 직접 만든 자작곡을 감상할 수 있는 일빵 음악 플레이어.">
+<meta property="og:url" content="https://ilbbang.com/music/">
+<meta property="og:image" content="https://ilbbang.com/assets/brand/apple-touch-icon.png">
+<link rel="icon" href="../favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="../assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
@@ -294,6 +307,16 @@
     border:2px solid #FFFFFF;
     cursor:pointer;
   }
+  input[type="range"]:disabled{
+    opacity:.45;
+    cursor:not-allowed;
+  }
+  input[type="range"]:disabled::-webkit-slider-thumb{cursor:not-allowed;}
+  input[type="range"]:disabled::-moz-range-thumb{cursor:not-allowed;}
+  input[type="range"]:focus-visible,.ctrl-btn:focus-visible,.play-btn:focus-visible,.track-item:focus-visible{
+    outline:2px solid var(--orange);
+    outline-offset:2px;
+  }
 
   /* Controls */
   .controls{
@@ -446,6 +469,7 @@
   }
   .track-info{min-width:0;}
   .track-title{
+    display:block;
     font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
     font-size:16.5px;
     font-weight:700;
@@ -453,6 +477,7 @@
     line-height:1.35;
   }
   .track-sub{
+    display:block;
     margin-top:3px;
     font-size:13.5px;
     color:var(--muted);
@@ -568,7 +593,9 @@
     pointer-events:none;
     z-index:20;
     transition:opacity .2s ease,transform .2s ease;
-    white-space:nowrap;
+    max-width:calc(100vw - 32px);
+    white-space:normal;
+    text-align:center;
   }
   .toast.is-show{opacity:1;transform:translate(-50%,0);}
 
@@ -666,14 +693,14 @@
             <button id="btn-prev" type="button" class="ctrl-btn" title="이전 곡" aria-label="이전 곡">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
             </button>
-            <button id="btn-play" type="button" class="play-btn" title="재생 / 일시정지" aria-label="재생 / 일시정지">
+            <button id="btn-play" type="button" class="play-btn" title="재생 / 일시정지" aria-label="재생 / 일시정지" aria-pressed="false">
               <svg id="ico-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
               <svg id="ico-pause" viewBox="0 0 24 24" fill="currentColor" style="display:none" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
             </button>
             <button id="btn-next" type="button" class="ctrl-btn" title="다음 곡" aria-label="다음 곡">
               <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
             </button>
-            <button id="btn-loop" type="button" class="ctrl-btn" title="반복 재생" aria-label="반복 재생">
+            <button id="btn-loop" type="button" class="ctrl-btn" title="반복 재생" aria-label="반복 재생" aria-pressed="false">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="17 1 21 5 17 9"/>
                 <path d="M3 11V9a4 4 0 0 1 4-4h14"/>
@@ -774,6 +801,7 @@
 
       var activeIdx = 0;
       var toastTimer = 0;
+      var isSeeking = false;
       audio.volume = parseFloat(vol.value) || 0.85;
 
       function fmtTime(sec) {
@@ -799,6 +827,16 @@
         discEl.classList.toggle('is-spinning', playing);
         icoPlay.style.display = playing ? 'none' : 'block';
         icoPause.style.display = playing ? 'block' : 'none';
+        btnPlay.setAttribute('aria-pressed', playing ? 'true' : 'false');
+      }
+
+      function findPlayableIndex(fromIdx, dir) {
+        if (!tracks.length) return -1;
+        for (var step = 1; step <= tracks.length; step++) {
+          var cand = ((fromIdx + dir * step) % tracks.length + tracks.length) % tracks.length;
+          if (tracks[cand] && tracks[cand].src) return cand;
+        }
+        return -1;
       }
 
       function updateHeaderBadge() {
@@ -817,11 +855,21 @@
         subEl.textContent = t.note || t.subtitle || '';
         bpmEl.textContent = t.bpm || 'FL Studio MIDI';
         statusEl.textContent = t.src ? 'FL Studio 자작곡' : 'FL Studio 작업 예정';
+        seek.disabled = !t.src;
 
         if (t.src) {
-          if (audio.getAttribute('src') !== t.src) {
+          var changed = audio.getAttribute('src') !== t.src;
+          if (changed) {
+            audio.pause();
+            setPlayingUi(false);
+            seek.value = 0;
+            timeCur.textContent = '00:00';
+            timeDur.textContent = t.duration || '00:00';
             audio.setAttribute('src', t.src);
             audio.load();
+          } else if (!autoplay) {
+            audio.pause();
+            setPlayingUi(false);
           }
           if (autoplay) {
             audio.play().then(function () {
@@ -846,13 +894,14 @@
       }
 
       function renderList() {
-        listEl.innerHTML = '';
+        listEl.textContent = '';
         tracks.forEach(function (t, i) {
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'track-item' +
             (i === activeIdx ? ' is-selected' : '') +
             (!t.src ? ' is-pending' : '');
+          if (i === activeIdx) btn.setAttribute('aria-current', 'true');
 
           var num = document.createElement('span');
           num.className = 'track-num';
@@ -860,10 +909,10 @@
 
           var info = document.createElement('span');
           info.className = 'track-info';
-          var tt = document.createElement('div');
+          var tt = document.createElement('span');
           tt.className = 'track-title';
           tt.textContent = t.title;
-          var ts = document.createElement('div');
+          var ts = document.createElement('span');
           ts.className = 'track-sub';
           ts.textContent = t.subtitle || '';
           info.appendChild(tt);
@@ -897,7 +946,12 @@
           return;
         }
         if (audio.paused) {
-          audio.play().then(function () { setPlayingUi(true); }).catch(function () {});
+          audio.play().then(function () {
+            setPlayingUi(true);
+          }).catch(function () {
+            showToast('음원을 재생할 수 없어요');
+            setPlayingUi(false);
+          });
         } else {
           audio.pause();
           setPlayingUi(false);
@@ -905,14 +959,25 @@
       });
 
       btnPrev.addEventListener('click', function () {
-        selectTrack(activeIdx - 1, readyTracks.length > 0);
+        if (readyTracks.length > 0) {
+          var prevIdx = findPlayableIndex(activeIdx, -1);
+          if (prevIdx >= 0) selectTrack(prevIdx, true);
+        } else {
+          selectTrack(activeIdx - 1, false);
+        }
       });
       btnNext.addEventListener('click', function () {
-        selectTrack(activeIdx + 1, readyTracks.length > 0);
+        if (readyTracks.length > 0) {
+          var nextIdx = findPlayableIndex(activeIdx, 1);
+          if (nextIdx >= 0) selectTrack(nextIdx, true);
+        } else {
+          selectTrack(activeIdx + 1, false);
+        }
       });
       btnLoop.addEventListener('click', function () {
         audio.loop = !audio.loop;
         btnLoop.classList.toggle('is-active', audio.loop);
+        btnLoop.setAttribute('aria-pressed', audio.loop ? 'true' : 'false');
         showToast(audio.loop ? '한 곡 반복을 켰어요' : '반복 재생을 껐어요');
       });
 
@@ -920,26 +985,48 @@
         audio.volume = parseFloat(this.value) || 0;
       });
 
+      seek.addEventListener('pointerdown', function () { isSeeking = true; });
+      seek.addEventListener('mousedown', function () { isSeeking = true; });
+      seek.addEventListener('touchstart', function () { isSeeking = true; }, { passive: true });
+      seek.addEventListener('pointerup', function () { isSeeking = false; });
+      seek.addEventListener('pointercancel', function () { isSeeking = false; });
+      seek.addEventListener('change', function () { isSeeking = false; });
       seek.addEventListener('input', function () {
         if (!isFinite(audio.duration) || audio.duration <= 0) return;
         audio.currentTime = (parseFloat(this.value) / 100) * audio.duration;
       });
 
+      audio.addEventListener('play', function () {
+        setPlayingUi(true);
+      });
+      audio.addEventListener('pause', function () {
+        setPlayingUi(false);
+      });
+      audio.addEventListener('error', function () {
+        if (!audio.getAttribute('src')) return;
+        setPlayingUi(false);
+        showToast('음원 파일을 불러오지 못했습니다');
+      });
       audio.addEventListener('loadedmetadata', function () {
         timeDur.textContent = fmtTime(audio.duration);
       });
       audio.addEventListener('timeupdate', function () {
         if (!isFinite(audio.duration) || audio.duration <= 0) return;
         timeCur.textContent = fmtTime(audio.currentTime);
-        seek.value = Math.round((audio.currentTime / audio.duration) * 100);
+        if (!isSeeking) {
+          seek.value = Math.round((audio.currentTime / audio.duration) * 100);
+        }
       });
       audio.addEventListener('ended', function () {
         if (audio.loop) return;
         if (readyTracks.length > 1) {
-          selectTrack(activeIdx + 1, true);
-        } else {
-          setPlayingUi(false);
+          var nextIdx = findPlayableIndex(activeIdx, 1);
+          if (nextIdx >= 0) {
+            selectTrack(nextIdx, true);
+            return;
+          }
         }
+        setPlayingUi(false);
       });
 
       updateHeaderBadge();

@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일빵 — AI미디어</title>
+<meta name="theme-color" content="#F9F9F7">
+<meta name="description" content="일빵 AI미디어 공식 SNS 채널 허브 — 유튜브, 인스타그램, 틱톡, 스레드, X 계정을 한눈에.">
+<link rel="canonical" href="https://ilbbang.com/aimedia.html">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="일빵 (IlBBANG)">
+<meta property="og:title" content="일빵 — AI미디어">
+<meta property="og:description" content="일빵 AI미디어 공식 SNS 채널 허브 — 유튜브, 인스타그램, 틱톡, 스레드, X 계정을 한눈에.">
+<meta property="og:url" content="https://ilbbang.com/aimedia.html">
+<meta property="og:image" content="https://ilbbang.com/assets/brand/apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
@@ -412,7 +425,9 @@
     pointer-events:none;
     z-index:20;
     transition:opacity .2s ease,transform .2s ease;
-    white-space:nowrap;
+    max-width:calc(100vw - 32px);
+    white-space:normal;
+    text-align:center;
   }
   .toast.is-show{
     opacity:1;
@@ -485,7 +500,7 @@
             </div>
           </div>
           <div class="card-right">
-            <span class="card-num">01</span>
+            <span class="card-num" aria-hidden="true">01</span>
             <button type="button" class="copy-btn" data-copy="https://www.youtube.com/@1BBang-p9n" data-label="유튜브" aria-label="유튜브 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>복사</span>
@@ -519,7 +534,7 @@
             </div>
           </div>
           <div class="card-right">
-            <span class="card-num">02</span>
+            <span class="card-num" aria-hidden="true">02</span>
             <button type="button" class="copy-btn" data-copy="https://www.instagram.com/ilbbang.10/" data-label="인스타그램" aria-label="인스타그램 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>복사</span>
@@ -551,7 +566,7 @@
             </div>
           </div>
           <div class="card-right">
-            <span class="card-num">03</span>
+            <span class="card-num" aria-hidden="true">03</span>
             <button type="button" class="copy-btn" data-copy="https://www.facebook.com/profile.php?id=61594563364017&locale=ko_KR" data-label="페이스북" aria-label="페이스북 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>복사</span>
@@ -583,7 +598,7 @@
             </div>
           </div>
           <div class="card-right">
-            <span class="card-num">04</span>
+            <span class="card-num" aria-hidden="true">04</span>
             <button type="button" class="copy-btn" data-copy="https://www.tiktok.com/@user1402278046039" data-label="틱톡" aria-label="틱톡 링크 복사">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span>복사</span>
@@ -629,8 +644,10 @@
         ta.style.opacity = '0';
         document.body.appendChild(ta);
         ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) {}
         document.body.removeChild(ta);
+        return Boolean(ok);
       }
       document.addEventListener('click', function (ev) {
         var btn = ev.target && ev.target.closest ? ev.target.closest('.copy-btn') : null;
@@ -644,12 +661,14 @@
           navigator.clipboard.writeText(url).then(function () {
             showToast(label + ' 링크를 복사했어요');
           }).catch(function () {
-            fallbackCopy(url);
-            showToast(label + ' 링크를 복사했어요');
+            showToast(fallbackCopy(url)
+              ? label + ' 링크를 복사했어요'
+              : '복사에 실패했어요 · 주소를 직접 선택해 복사해 주세요');
           });
         } else {
-          fallbackCopy(url);
-          showToast(label + ' 링크를 복사했어요');
+          showToast(fallbackCopy(url)
+            ? label + ' 링크를 복사했어요'
+            : '복사에 실패했어요 · 주소를 직접 선택해 복사해 주세요');
         }
       });
     })();
