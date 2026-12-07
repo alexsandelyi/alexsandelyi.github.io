@@ -57,6 +57,7 @@ const hudEl = document.getElementById('hud');
 const hudNickEl = document.getElementById('hud-nickname');
 const hudHintEl = document.getElementById('hud-hint');
 const btnMenu = document.getElementById('btn-menu');
+const loadingOverlay = document.getElementById('loading-overlay');
 const entryOverlay = document.getElementById('entry-overlay');
 const pauseOverlay = document.getElementById('pause-overlay');
 const btnResume = document.getElementById('btn-resume');
@@ -243,6 +244,7 @@ function returnToEntry() {
   exitRoomPointerLock();
   pauseOverlay.classList.add('hidden');
   entryOverlay.classList.remove('hidden');
+  entryOverlay.setAttribute('aria-hidden', 'false');
   hudEl.classList.add('hidden');
   hudEl.setAttribute('aria-hidden', 'true');
 }
@@ -280,6 +282,7 @@ function enterRoom(customNickname, customPresetId) {
   isEntered = true;
   isMenuOpen = false;
   entryOverlay.classList.add('hidden');
+  entryOverlay.setAttribute('aria-hidden', 'true');
   pauseOverlay.classList.add('hidden');
   hudEl.classList.remove('hidden');
   hudEl.setAttribute('aria-hidden', 'false');
@@ -737,6 +740,11 @@ function step(rawDt) {
   player.updateVisual(dt, camera.position);
   renderer.render(scene, camera);
 }
+
+step(1 / 60);
+if (loadingOverlay) loadingOverlay.classList.add('hidden');
+entryOverlay.classList.remove('hidden');
+entryOverlay.setAttribute('aria-hidden', 'false');
 
 let lastNow = performance.now();
 function animate(now) {

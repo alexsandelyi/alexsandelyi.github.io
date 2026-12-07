@@ -37,6 +37,54 @@ html, body {
   display: none !important;
 }
 
+/* Initial Loading Overlay */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: #0c1d3d;
+}
+
+.loading-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.loading-spinner {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid rgba(147, 197, 253, 0.22);
+  border-top-color: #60a5fa;
+  animation: roomSpin 0.8s linear infinite;
+}
+
+.loading-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #bfdbfe;
+  letter-spacing: -0.01em;
+}
+
+@keyframes roomSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes entryFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* HUD */
 .hud {
   position: fixed;
@@ -165,6 +213,7 @@ html, body {
   background: rgba(6, 15, 36, 0.52);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
+  animation: entryFadeIn 0.18s ease-out;
 }
 
 .entry-card {
@@ -394,4 +443,11 @@ html, body {
 .pause-btn-exit:hover {
   background: rgba(185, 28, 28, 0.68);
   color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-spinner,
+  .entry-overlay {
+    animation: none;
+  }
 }
