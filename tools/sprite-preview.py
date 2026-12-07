@@ -8,13 +8,20 @@
 줄을 겹쳐 잔디 위에 올린다. 게임과 같은 합성 순서다.
 """
 import io
+import os
 import re
 from PIL import Image, ImageDraw
-sheet = Image.open('games/soccer/assets/players.png').convert('RGBA')
-CELL = 64
-GRASS = (0x2E,0x5B,0x3F,255)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TMP_DIR = os.path.join(ROOT, 'tmp')
+os.makedirs(TMP_DIR, exist_ok=True)
+sheet = Image.open(os.path.join(ROOT, 'games', 'soccer', 'assets', 'players.png')).convert('RGBA')
+GRASS = (0x2E, 0x5B, 0x3F, 255)
 # 09-sprites.js 에서 읽는다. 베껴 두면 시트를 바꿀 때 어긋난다.
-_js = io.open('games/soccer/js/09-sprites.js', encoding='utf-8').read()
+_js = io.open(os.path.join(ROOT, 'games', 'soccer', 'js', '09-sprites.js'), encoding='utf-8').read()
+CELL = int(re.search(r"const SPRITE_CELL = (\d+);", _js).group(1))
+COLS = int(re.search(r"const SPRITE_COLS = (\d+);", _js).group(1))
+ROWS = int(re.search(r"const SPRITE_ROWS = (\d+);", _js).group(1))
 BODY = float(re.search(r"const SPRITE_BODY = ([0-9.]+);", _js).group(1))
 GAIN = float(re.search(r"const SPRITE_GAIN = ([0-9.]+);", _js).group(1))
 # 칸 배치도 마찬가지다. 예전에 손으로 베껴 뒀다가 run 이 4→2 로 준 것을
@@ -23,19 +30,31 @@ GAIN = float(re.search(r"const SPRITE_GAIN = ([0-9.]+);", _js).group(1))
 _poses = re.search(r"const POSES = \{(.*?)\};", _js, re.S).group(1)
 LABELS = [(m.group(1), int(m.group(2)), int(m.group(3)))
           for m in re.finditer(r"'?([\w-]+)'?\s*:\s*\[(\d+),\s*(\d+)\]", _poses)]
-HOME=(0xF5,0x8A,0x5E); AWAY=(0xF2,0xCE,0x7A); GKH=(0x8F,0xD1,0xC4)
+HOME = (0xEB, 0x46, 0x38)
+AWAY = (0xF7, 0xC9, 0x3B)
+GKH = (0x26, 0xD0, 0xB8)
+
 
 def tint(img, rgb):
-    out = img.copy(); px = out.load()
+    out = img.copy()
+    px = out.load()
     for y in range(out.height):
-        for x in range(out.width): px[x,y] = (rgb[0],rgb[1],rgb[2],px[x,y][3])
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            px[x, y] = (r * rgb[0] // 255, g * rgb[1] // 255, b * rgb[2] // 255, a)
     return out
 
+
 def cell(c, colour):
-    s = sheet.crop((c*CELL,0,c*CELL+CELL,CELL))
-    d = sheet.crop((c*CELL,CELL,c*CELL+CELL,2*CELL))
-    b = Image.new('RGBA',(CELL,CELL),(0,0,0,0))
-    b.alpha_composite(tint(s,colour)); b.alpha_composite(d); return b
+    gx = (c % COLS) * CELL
+    gy = (c // COLS) * CELL
+    layer_h = ROWS * CELL
+    s = sheet.crop((gx, gy, gx + CELL, gy + CELL))
+    d = sheet.crop((gx, layer_h + gy, gx + CELL, layer_h + gy + CELL))
+    b = Image.new('RGBA', (CELL, CELL), (0, 0, 0, 0))
+    b.alpha_composite(tint(s, colour))
+    b.alpha_composite(d)
+    return b
 
 def grid(path, colour, Z):
     pad = 4; maxn = max(n for _,_,n in LABELS)
@@ -77,7 +96,7 @@ def actual(path):
     img.save(path)
 
 
-grid('tmp/preview-poses.png', HOME, 2)
-actual('tmp/preview-actual.png')
+grid(os.path.join(TMP_DIR, 'preview-poses.png'), HOME, 2)
+actual(os.path.join(TMP_DIR, 'preview-actual.png'))
 print('tmp/preview-poses.png  포즈별 확대')
 print('tmp/preview-actual.png 게임에서 그려지는 크기')

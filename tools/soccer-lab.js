@@ -14,7 +14,7 @@
 // 한쪽에만 생긴다 (실제로 style.setProperty 로 겪었다).
 
 const vm = require('vm');
-const { readGameSource, makeSandbox, mulberry32 } = require('./soccer-runtime.js');
+const { readGameFiles, makeSandbox, mulberry32 } = require('./soccer-runtime.js');
 
 // ── 게임 스코프 안에서 도는 실측 하네스 ────────────────────────────
 const LAB = `
@@ -63,8 +63,9 @@ const LAB = `
 
   function freeBall(x, y, z, vx, vy, vz) {
     ball.owner = null; ball.lastTouch = null; ball.freeCd = 0;
-    ball.x = ball.prevX = x; ball.y = ball.prevY = y; ball.z = z;
+    ball.x = ball.prevX = x; ball.y = ball.prevY = y; ball.z = ball.prevZ = z;
     ball.vx = vx || 0; ball.vy = vy || 0; ball.vz = vz || 0;
+    ball.spinZ = 0; ball.spinTop = 0; ball.postHitT = 0;
     ball.shotSide = -1; ball.shotCounted = false;
     ball.blockCounted = false; ball.headShot = false;
   }
@@ -146,7 +147,7 @@ const LAB = `
     kickOwned(p, 'shoot', power);
     var maxZ = 0, saved = false;
     for (var i = 0; i < 240; i++) {
-      if (withGK) { park(); } else { park(); }
+      park();
       step(DT);
       if (ball.z > maxZ) maxZ = ball.z;
       if (withGK && ball.lastTouch === gk) saved = true;
@@ -221,7 +222,7 @@ const LAB = `
     var land = { x:landX, y:FH / 2 };
     return { claimed:claimed, caught:caught,
              // 게임이 실제로 부르는 판정과, GK 가 지키는 박스 판정을 나눠 본다.
-             boxAsChecked:inPenaltyArea(gk.side, land.x, land.y),
+             boxAsChecked:inPenaltyArea(1 - gk.side, land.x, land.y),
              boxDefended:inPenaltyArea(1 - gk.side, land.x, land.y),
              gkMoved:Math.hypot(gk.x - (goalX + (attackDir[0] === 1 ? 1 : -1) * 60),
                                 gk.y - FH / 2) };
@@ -239,11 +240,13 @@ const LAB = `
 `;
 
 function boot(seed) {
-  const src = readGameSource();
   const sandbox = makeSandbox(mulberry32(seed));
   const context = vm.createContext(sandbox);
   vm.runInContext('Math.random = __rand;', context, { filename:'seed.js' });
-  vm.runInContext(src + '\n' + LAB, context, { filename:'soccer.js' });
+  for (const f of readGameFiles()) {
+    vm.runInContext(f.code, context, { filename:f.name });
+  }
+  vm.runInContext(LAB, context, { filename:'soccer-lab-harness.js' });
   return sandbox.__lab;
 }
 
@@ -380,7 +383,11 @@ function main() {
   let seed = 1;
   const want = [];
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--seed') seed = +argv[++i];
+    if (argv[i] === '--seed') {
+      const v = argv[++i];
+      if (v === undefined || !Number.isInteger(+v)) throw new Error('--seed 는 정수여야 합니다');
+      seed = +v;
+    }
     else if (argv[i] === '--list') {
       console.log('구간: ' + Object.keys(SECTIONS).join(' '));
       return;

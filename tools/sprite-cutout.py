@@ -61,7 +61,10 @@ for y in range(H):
     for x in range(W):
         if not bg[y * W + x]:
             op[x, y] = px[x, y]
-out = out.crop(out.getbbox())
+bbox = out.getbbox()
+if not bbox:
+    sys.exit('인물을 찾지 못했습니다.')
+out = out.crop(bbox)
 
 
 def split_figures(img, gap=12):
@@ -86,8 +89,13 @@ def split_figures(img, gap=12):
                 start, blank = None, 0
     if start is not None:
         spans.append((start, img.width - 1))
-    return [img.crop((a, 0, b + 1, img.height)).crop(
-        img.crop((a, 0, b + 1, img.height)).getbbox()) for a, b in spans]
+    res = []
+    for a, b in spans:
+        sub = img.crop((a, 0, b + 1, img.height))
+        bb = sub.getbbox()
+        if bb:
+            res.append(sub.crop(bb))
+    return res
 
 
 dst_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sprite-src')

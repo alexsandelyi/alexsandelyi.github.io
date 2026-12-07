@@ -12,8 +12,16 @@ function tournamentText() {
   return lines.join('\n');
 }
 
+function hideShootoutControls() {
+  const pr = document.getElementById('pkRow');
+  if (pr) pr.hidden = true;
+  const mr = document.getElementById('modeRow');
+  if (mr) mr.hidden = false;
+}
+
 function showTournamentReady() {
   state = 'title';
+  hideShootoutControls();
   const ov = document.getElementById('overlay');
   const finalRound = competition.round === 2;
   ov.querySelector('h1').textContent = finalRound ? '토너먼트 결승' :
@@ -84,7 +92,7 @@ function updateShootoutText(last = '') {
 }
 
 function takePenaltyRound(dir) {
-  if (state !== 'shootout' || !shootout) return;
+  if (state !== 'shootout' || !shootout || shootout.done) return;
   const awayDir = Math.floor(Math.random() * 3);
   const awayKeeper = Math.floor(Math.random() * 3);
   const homeKeeper = Math.floor(Math.random() * 3);
@@ -97,13 +105,15 @@ function takePenaltyRound(dir) {
   updateShootoutText(`우리 ${hg ? '성공' : '실패'} · 상대 ${ag ? '성공' : '실패'}`);
   saveGame();
   if (penaltyFinished(shootout)) {
+    shootout.done = true;
     const won = shootout.scored[0] > shootout.scored[1];
-    setTimeout(() => finishTournamentMatch(won,
-      `승부차기 ${shootout.scored[0]}:${shootout.scored[1]}`), 450);
+    const resText = `승부차기 ${shootout.scored[0]}:${shootout.scored[1]}`;
+    setTimeout(() => { if (competition) finishTournamentMatch(won, resText); }, 450);
   }
 }
 
 function finishTournamentMatch(won, result = `${score[0]}:${score[1]}`) {
+  hideShootoutControls();
   if (competition.type === 'season') {
     finishSeasonCupMatch(won, result); return;
   }
@@ -230,6 +240,7 @@ function finishLeagueStage() {
 
 function showCupReady() {
   state = 'title';
+  hideShootoutControls();
   const ov = document.getElementById('overlay');
   const opponent = competition.cupOpponents[competition.cupRound];
   selectedTeams[0] = competition.userTeam; selectedTeams[1] = opponent;
@@ -255,6 +266,7 @@ function startCupMatch() {
 }
 
 function finishSeasonCupMatch(won, result) {
+  hideShootoutControls();
   competition.cupHistory.push({
     round:competition.cupRound + 1, away:selectedTeams[1], result, won
   });

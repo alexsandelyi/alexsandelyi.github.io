@@ -11,7 +11,9 @@ function endHalf() {
     attackDir[0] *= -1; attackDir[1] *= -1;
     clock = MATCH_SEC / 2; addedBank = 0; inAdded = false;
     state = 'halftime'; goalTimer = 1.5;
-    ball.owner = null; ball.vx = ball.vy = 0;
+    setpiece = null; offside = null;
+    ball.owner = null; ball.vx = ball.vy = 0; ball.z = 0; ball.vz = 0;
+    clearInputState();
     syncClock();
   } else {
     clock = 0; endMatch();
@@ -130,6 +132,8 @@ function step(dt) {
 
 function endMatch() {
   state = 'end';
+  paused = false;
+  clearInputState();
   const summary = matchSummaryText();
   if (competition) competition.lastMatch = summary;
   if (mode === '1p') saveBest(score[0] - score[1]);
@@ -149,13 +153,21 @@ function endMatch() {
   ov.querySelector('h1').textContent = `${win}  ${score[0]} : ${score[1]}`;
   document.getElementById('howto').innerHTML = mode === '1p'
     ? `${LEVELS[level].name} 난이도 경기가 끝났습니다.` : '경기가 끝났습니다.';
-  document.getElementById('btn1p').textContent = '다시 하기';
+  const resumeBtn = document.getElementById('btnResume');
+  if (resumeBtn) resumeBtn.hidden = true;
+  const btn1p = document.getElementById('btn1p');
+  btn1p.hidden = false; btn1p.textContent = '다시 하기';
   const home = document.getElementById('btnHome');
   home.hidden = false; home.textContent = '처음으로';
-  document.getElementById('levelRow').style.display = mode === '1p' ? '' : 'none';
+  const btnPrac = document.getElementById('btnPractice');
+  if (btnPrac) btnPrac.hidden = false;
+  const lvlRow = document.getElementById('levelRow');
+  lvlRow.style.display = '';
+  lvlRow.hidden = mode !== '1p';
   document.getElementById('modeInfo').textContent = summary;
   ov.classList.remove('hidden');
   showBest();
+  if (typeof syncPauseUi === 'function') syncPauseUi();
 }
 
 function matchSummaryText() {

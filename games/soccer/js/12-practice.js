@@ -18,6 +18,21 @@ function soloKept(p) {
   return false;
 }
 
+function placePracticeOpponents() {
+  if (soloKeeper && teams[1][0]) {
+    const gk = teams[1][0];
+    gk.x = FW - 70; gk.y = FH / 2;
+    gk.vx = gk.vy = 0; gk.aiT = 0; gk.aiTx = gk.x; gk.aiTy = gk.y;
+  }
+  if (soloRival && teams[1][5]) {
+    const rv = teams[1][5];
+    const px = soloPlayer ? soloPlayer.x : FW / 2;
+    const py = soloPlayer ? soloPlayer.y : FH / 2;
+    rv.x = Math.min(FW - 120, px + 260); rv.y = py;
+    rv.vx = rv.vy = 0; rv.aiT = 0; rv.aiTx = rv.x; rv.aiTy = rv.y;
+  }
+}
+
 // 치운 선수는 목표 지점을 자기 자리로 고정해 가속하지 않게 한다.
 // 처음 상태로 되돌린다 — 선수는 센터, 공은 발밑, 쿨다운 해제.
 function soloReset(reason) {
@@ -34,6 +49,7 @@ function soloReset(reason) {
   soloPlayer.kickPower = 0; soloPlayer.kickCurve = 0;
   ctrl[0] = soloPlayer;
   setpiece = null; offside = null; state = 'play';
+  placePracticeOpponents();
   soloBall(0);
   if (reason) notice = { text:reason, timer:1.1, color:'#F2CE7A' };
 }
@@ -107,8 +123,9 @@ function exitPractice() {
 
 // 연습 모드가 꺼져 있으면 즉시 빠져나간다. 버튼으로만 켜진다.
 addEventListener('keydown', e => {
-  if (!solo || e.repeat) return;
+  if (!solo || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'Escape') { e.preventDefault(); exitPractice(); return; }
+  if (paused) return;
   const keysUsed = ['KeyB','KeyV','KeyG','KeyT','KeyH',
                     'Digit1','Digit2','Digit3','Digit4'];
   if (!keysUsed.includes(e.code)) return;
@@ -118,53 +135,68 @@ addEventListener('keydown', e => {
   if (e.code === 'Digit3') soloBall(1.8 * M);      // 헤딩 구간
   if (e.code === 'Digit4') soloBall(4 * M);        // 아무도 못 닿는 높이
   if (e.code === 'KeyV') { ball.vx = ball.vy = ball.vz = 0; }
-  if (e.code === 'KeyG') soloKeeper = !soloKeeper;
-  if (e.code === 'KeyT') soloRival = !soloRival;
+  if (e.code === 'KeyG') { soloKeeper = !soloKeeper; if (soloKeeper) placePracticeOpponents(); }
+  if (e.code === 'KeyT') { soloRival = !soloRival; if (soloRival) placePracticeOpponents(); }
   if (e.code === 'KeyH') soloHelp = !soloHelp;
 });
 
 function drawSoloHud() {
   if (!solo) return;
-  const dpr = view.dpr, pad = 10 * dpr, lh = 16 * dpr;
+  const dpr = view.dpr, pad = 10 * dpr;
+  const compact = canvas.width < 560 * dpr;
+  const fs = (compact ? 10.5 : 12) * dpr;
+  const lh = (compact ? 14 : 16) * dpr;
   const p = soloPlayer;
   const band = ball.z <= FOOT_H ? '발' : ball.z <= CHEST_H ? '가슴'
     : ball.z <= HEAD_H ? '헤딩' : ball.z <= GK_HIGH_H ? 'GK만' : '무접촉';
   const lines = [
-    `공 높이 ${(ball.z / M).toFixed(2)}m (${band})  ` +
-      `속도 ${(Math.hypot(ball.vx, ball.vy) / M * 3.6).toFixed(1)}km/h  ` +
-      `수직 ${(ball.vz / M).toFixed(1)}m/s  ` +
-      `스핀 횡${ball.spinZ.toFixed(1)} 종${ball.spinTop.toFixed(1)}`,
-    `선수 ${p ? (Math.hypot(p.vx, p.vy) / M * 3.6).toFixed(1) : '-'}km/h  ` +
-      `체력 ${p ? Math.round(p.energy * 100) : '-'}%  ` +
-      `소유 ${ball.owner === p ? '나' : ball.owner ? '상대' : '없음'}  ` +
+    `공 ${(ball.z / M).toFixed(2)}m(${band}) ` +
+      `속도 ${(Math.hypot(ball.vx, ball.vy) / M * 3.6).toFixed(1)}km/h ` +
+      `수직 ${(ball.vz / M).toFixed(1)}m/s ` +
+      `스핀 ${ball.spinZ.toFixed(1)}/${ball.spinTop.toFixed(1)}`,
+    `선수 ${p ? (Math.hypot(p.vx, p.vy) / M * 3.6).toFixed(1) : '-'}km/h ` +
+      `체력 ${p ? Math.round(p.energy * 100) : '-'}% ` +
+      `소유 ${ball.owner === p ? '나' : ball.owner ? '상대' : '없음'} ` +
       `충전 ${p ? (p.shootCharge || 0).toFixed(2) : '-'}`,
-    `상대GK ${soloKeeper ? 'ON' : 'off'}  상대선수 ${soloRival ? 'ON' : 'off'}  ` +
-      `슛 ${matchStats.shots[0]}  헤딩 ${matchStats.headers[0]}  득점 ${score[0]}`
+    `GK ${soloKeeper ? 'ON' : 'off'} · 상대 ${soloRival ? 'ON' : 'off'} · ` +
+      `슛 ${matchStats.shots[0]} · 헤딩 ${matchStats.headers[0]} · 득점 ${score[0]}`
   ];
-  if (soloHelp) lines.push(
-    'B 공 리셋 · 1~4 높이(0/0.75/1.8/4m) · V 공 정지 · G 상대GK · T 상대선수 · ' +
-    'H 도움말 · Esc 나가기');
+  if (soloHelp) {
+    if (compact) {
+      lines.push('B 리셋 · 1~4 높이(0/0.75/1.8/4m) · V 정지');
+      lines.push('G GK · T 상대 · H 도움말 · Esc 나가기');
+    } else {
+      lines.push('B 공 리셋 · 1~4 높이(0/0.75/1.8/4m) · V 공 정지 · G 상대GK · T 상대선수 · H 도움말 · Esc 나가기');
+    }
+  }
 
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.font = `${12 * dpr}px ${bodyFont()}`;
+  ctx.font = `${fs}px ${bodyFont()}`;
   ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  const w = Math.max(...lines.map(t => ctx.measureText(t).width)) + pad * 2;
+  const maxW = canvas.width - pad * 2;
+  const w = Math.min(maxW, Math.max(...lines.map(t => ctx.measureText(t).width)) + pad * 2);
   const boxH = lh * lines.length + pad;
+  const touchOn = touchLayer.classList.contains('on');
+  const topY = touchOn ? (compact ? minimapRect().my + minimapRect().mh + 8 * dpr : pad)
+    : canvas.height - pad - boxH;
   ctx.fillStyle = 'rgba(21,37,40,.82)';
-  ctx.fillRect(pad, canvas.height - pad - boxH, w, boxH);
+  ctx.fillRect(pad, topY, w, boxH);
   ctx.fillStyle = '#F2F7F4';
   lines.forEach((t, i) =>
-    ctx.fillText(t, pad * 2, canvas.height - pad - boxH + pad / 2 + lh * i));
+    ctx.fillText(t, pad * 2, topY + pad / 2 + lh * i, w - pad * 2));
   ctx.restore();
 }
 
 let last = performance.now();
+function resetFrameClock() { last = performance.now(); }
 function frame(now) {
-  const dt = Math.min((now - last) / 1000, 1 / 30);   // 백그라운드 복귀 시 점프 방지
+  const dt = Math.max(0, Math.min((now - last) / 1000, 1 / 30));   // 백그라운드 복귀 시 점프 방지
   last = now;
-  soloTick();
-  step(dt);
+  if (!paused) {
+    soloTick();
+    step(dt);
+  }
   draw();
   drawSoloHud();
   requestAnimationFrame(frame);

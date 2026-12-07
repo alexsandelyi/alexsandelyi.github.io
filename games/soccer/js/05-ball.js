@@ -263,6 +263,7 @@ function beginSetpiece(type, side, spot) {
   ctrl[0] = side === 0 ? taker : nearestToBall(0, null);
   ctrlLock[0] = 0.6;
   state = 'setpiece';
+  if (typeof syncTouchActions === 'function') syncTouchActions();
 }
 
 // 공기저항을 반영한 로프트 계산: 2차 저항 하의 비행시간 t = (e^(k·d)-1)/(k·v)
@@ -371,7 +372,7 @@ function takeSetpiece(kind = 'pass') {
   sfx('kick', Math.max(0.3, Math.min(1, v / SHOOT_V)));
   const goalBound = s.type !== 'kickoff' && goalBoundKick(p.side, ball.x, ball.y, ball.vx, ball.vy);
   ball.shotSide = isShot || goalBound ? p.side : -1;
-  ball.shotCounted = ball.blockCounted = false;
+  ball.shotCounted = ball.blockCounted = ball.headShot = false;
   if (isShot || goalBound) matchStats.shots[p.side]++;
   if (matchStats.events.length < 20)
     matchStats.events.push({ event:'kick', type:s.type, vx:Math.round(ball.vx), vy:Math.round(ball.vy) });
@@ -384,11 +385,12 @@ function stepSetpiece(dt) {
   if (!setpiece) { state = 'play'; return; }
   advanceClock(dt, true);
   if (state !== 'setpiece') return;
-  if (setpiece.timer > 0) { setpiece.timer -= dt; return; }
+  if (setpiece.timer > 0) { setpiece.timer -= dt; syncTouchActions(); return; }
   const human = setpiece.side === 0;
   if (!human) { takeSetpiece('pass'); return; }
   setpiece.ready = true;
   setpiece.auto -= dt;
+  syncTouchActions();
   if (setpiece.auto <= 0) takeSetpiece('pass');
 }
 

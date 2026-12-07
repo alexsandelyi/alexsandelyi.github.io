@@ -71,6 +71,7 @@ function tintSheet(img, colour) {
   if (typeof Image === 'undefined' || typeof document === 'undefined') return;
   const img = new Image();
   img.onload = function () {
+    if (!img.naturalWidth || !img.naturalHeight) return;
     for (const key of ['home', 'away', 'gkHome', 'gkAway']) {
       spriteSheets[key] = tintSheet(img, C[key]);
     }
@@ -193,7 +194,10 @@ function drawPlayerSprite(p, r) {
   return drawS;
 }
 
-function bodyFont() { return getComputedStyle(document.body).fontFamily; }
+let cachedBodyFont = null;
+function bodyFont() {
+  return cachedBodyFont || (cachedBodyFont = getComputedStyle(document.body).fontFamily || 'sans-serif');
+}
 
 function drawRadius(physicalRadius, minDiameterPx) {
   return Math.max(physicalRadius,

@@ -4,7 +4,7 @@
 // 지켜야 한다 — const 는 뒤 파일에서 앞 파일을 참조할 수만 있다.
 
 // ── 상태 ───────────────────────────────────────────────────────────
-let mode = '1p', state = 'title';
+let mode = '1p', state = 'title', paused = false;
 let clock = MATCH_SEC / 2, goalTimer = 0, lastScorer = -1;
 let half = 1, addedBank = 0, inAdded = false, setpiece = null;
 let offside = null, notice = { text:'', timer:0, color:'#F2CE7A' };
@@ -267,6 +267,8 @@ function resetPositions(kickSide) {
 
 function startMatch(m, withKickoff = false) {
   mode = m;
+  paused = false;
+  clearInputState();
   score[0] = score[1] = 0;
   matchStats.shots.fill(0); matchStats.onTarget.fill(0);
   matchStats.shotGoals.fill(0); matchStats.nonShotGoals.fill(0);
@@ -276,6 +278,9 @@ function startMatch(m, withKickoff = false) {
   matchStats.possession.fill(0); matchStats.corners.fill(0);
   matchStats.fouls.fill(0); matchStats.cards.fill(0); matchStats.setpieces = {};
   matchStats.offsides.fill(0);
+  matchStats.headers.fill(0); matchStats.headGoals.fill(0);
+  matchStats.deflections.fill(0); matchStats.crosses.fill(0);
+  matchStats.gkClaims.fill(0);
   matchStats.events = [];
   half = 1; clock = MATCH_SEC / 2; addedBank = 0; inAdded = false;
   attackDir[0] = 1; attackDir[1] = -1; setpiece = null; offside = null;
@@ -283,10 +288,24 @@ function startMatch(m, withKickoff = false) {
   resetPositions(0);
   if (withKickoff) beginSetpiece('kickoff', 0, { x:FW / 2, y:FH / 2 });
   else state = 'play';
-  document.getElementById('overlay').classList.add('hidden');
+  const ov = document.getElementById('overlay');
+  ov.classList.add('hidden');
+  const lvlRow = document.getElementById('levelRow');
+  if (lvlRow) { lvlRow.style.display = ''; lvlRow.hidden = false; }
+  const resumeBtn = document.getElementById('btnResume');
+  if (resumeBtn) resumeBtn.hidden = true;
+  const btn1p = document.getElementById('btn1p');
+  if (btn1p) btn1p.hidden = false;
+  const btnPrac = document.getElementById('btnPractice');
+  if (btnPrac) btnPrac.hidden = false;
   document.getElementById('nameAway').textContent = TEAM_DEFS[selectedTeams[1]].name;
   document.getElementById('nameHome').textContent = TEAM_DEFS[selectedTeams[0]].name;
   syncHud();
+  if (typeof syncPauseUi === 'function') syncPauseUi();
+  if (typeof syncTouchActions === 'function') syncTouchActions();
+  if (document.activeElement && ov.contains && ov.contains(document.activeElement)) {
+    try { canvas.focus({ preventScroll:true }); } catch {}
+  }
 }
 
 function setConfigVisible(show) {

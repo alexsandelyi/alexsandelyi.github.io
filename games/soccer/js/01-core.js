@@ -67,26 +67,31 @@ let level = 1;
 
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d');
+const reducedMotionMQ = matchMedia('(prefers-reduced-motion: reduce)');
+let reducedMotion = !!reducedMotionMQ.matches;
+if (reducedMotionMQ.addEventListener) {
+  reducedMotionMQ.addEventListener('change', e => { reducedMotion = e.matches; });
+}
 
 // ── 화면·카메라 ────────────────────────────────────────────────────
 // rot=true(세로 화면)면 경기장을 90° 돌려 세로로 쓴다. 안 돌리면 가로로
 // 긴 경기장이 폰 폭에 맞춰져 납작한 띠가 된다.
 let view = { scale:1, rot:false, w:0, h:0, dpr:1 };
 let cam = { x:FW / 2, y:FH / 2 };
+let stick = { active:false, id:null, cx:0, cy:0, dx:0, dy:0 };
 
 function resize() {
   const stage = document.getElementById('stage');
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
   canvas.width = Math.round(w * dpr);
   canvas.height = Math.round(h * dpr);
   const rot = h > w;
   const scale = cameraScale(w, h, rot, dpr);
   view = { rot, scale, w, h, dpr };
+  if (stick.active && typeof endStick === 'function') endStick();
 }
-window.addEventListener('resize', resize);
-if (typeof ResizeObserver !== 'undefined')
-  new ResizeObserver(resize).observe(document.getElementById('stage'));
 
 // 화면에 보이는 경기장 범위(논리단위)
 function viewSpan() {
@@ -210,7 +215,7 @@ function aimBend(ax0, ay0, ax1, ay1) {
 
 function humanChargeInfo() {
   const p = ctrl[0];
-  if (!p) return null;
+  if (!p || ball.owner !== p) return null;
   if (p.shootHeld) {
     return {
       kind:'shoot', power:p.shootCharge,
@@ -237,8 +242,43 @@ function humanChargeInfo() {
   return null;
 }
 
+let passHoldTimer = 0, passHeld = false, passHeldKind = 'pass', passHoldAim = [1, 0];
+let passPointerId = null, shootPointerId = null;
+
+function cancelShootCharge(teamIdx) {
+  const p = typeof ctrl !== 'undefined' ? ctrl[teamIdx] : null;
+  if (!p) return;
+  p.shootHeld = false;
+  p.shootCharge = 0;
+}
+
+function clearInputState() {
+  for (const k in keys) keys[k] = false;
+  for (const k in holdStart) holdStart[k] = 0;
+  passHeld = false;
+  passPointerId = null;
+  shootPointerId = null;
+  if (typeof endStick === 'function') endStick();
+  if (typeof shootBtn !== 'undefined' && shootBtn) {
+    shootBtn.classList.remove('held');
+    shootBtn.style.setProperty('--charge', '0');
+  }
+  if (typeof passBtn !== 'undefined' && passBtn) {
+    passBtn.classList.remove('held');
+    passBtn.style.setProperty('--charge', '0');
+  }
+  if (typeof lobBtn !== 'undefined' && lobBtn) {
+    lobBtn.classList.remove('held');
+    lobBtn.style.setProperty('--charge', '0');
+  }
+  if (typeof teams !== 'undefined' && teams[0]) {
+    for (const p of teams[0]) { p.shootHeld = false; p.shootCharge = 0; }
+  }
+}
+
 addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (paused || state === 'title' || state === 'end' || state === 'shootout') return;
   keys[e.code] = true;
   if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))
     e.preventDefault();
@@ -259,6 +299,10 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => {
   keys[e.code] = false;
+  if (paused || state === 'title' || state === 'end' || state === 'shootout') {
+    holdStart[e.code] = 0;
+    return;
+  }
   if (SHOOT_KEYS[e.code]) endAction(0);
   const ak = ACTION_KEYS[e.code];
   if (ak && holdStart[e.code]) {
@@ -269,23 +313,33 @@ addEventListener('keyup', e => {
     holdStart[e.code] = 0;
   }
 });
-addEventListener('blur', () => {
-  for (const k in keys) keys[k] = false;
-  for (const k in holdStart) holdStart[k] = 0;
-  passHeld = false;
-  endAction(0);
+addEventListener('blur', clearInputState);
+addEventListener('pagehide', clearInputState);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) return;
+  clearInputState();
+  if (typeof pauseMatch === 'function' && typeof isMatchActive === 'function' &&
+      isMatchActive() && !paused) {
+    pauseMatch();
+  }
+  if (typeof audioCtx !== 'undefined' && audioCtx && audioCtx.state === 'running') {
+    audioCtx.suspend().catch(() => {});
+  }
 });
 
 const touchLayer = document.getElementById('touch');
 const stickEl = document.getElementById('stick');
 const knobEl = document.getElementById('knob');
 const STICK_MAX = 52;
-let stick = { active:false, id:null, cx:0, cy:0, dx:0, dy:0 };
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 if (isTouch) touchLayer.classList.add('on');
+document.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') touchLayer.classList.add('on');
+}, { passive:true });
 
 touchLayer.addEventListener('pointerdown', e => {
-  if (e.target.classList.contains('actbtn')) return;
+  if (paused || state === 'title' || state === 'end' || state === 'shootout') return;
+  if (e.target.closest && e.target.closest('.actbtn')) return;
   if (stick.active) return;
   stick.active = true; stick.id = e.pointerId;
   stick.cx = e.clientX; stick.cy = e.clientY; stick.dx = 0; stick.dy = 0;
@@ -294,7 +348,7 @@ touchLayer.addEventListener('pointerdown', e => {
   stickEl.style.top = (e.clientY - r.top) + 'px';
   stickEl.classList.add('on');
   knobEl.style.transform = 'translate(0,0)';
-  touchLayer.setPointerCapture(e.pointerId);
+  try { touchLayer.setPointerCapture(e.pointerId); } catch {}
 });
 touchLayer.addEventListener('pointermove', e => {
   if (!stick.active || e.pointerId !== stick.id) return;
@@ -311,23 +365,39 @@ function endStick(e) {
 }
 touchLayer.addEventListener('pointerup', endStick);
 touchLayer.addEventListener('pointercancel', endStick);
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', resize);
+if (window.visualViewport && window.visualViewport.addEventListener)
+  window.visualViewport.addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined')
+  new ResizeObserver(resize).observe(document.getElementById('stage'));
 const shootBtn = document.getElementById('shoot');
 const passBtn = document.getElementById('pass');
 const lobBtn = document.getElementById('lob');
 shootBtn.addEventListener('pointerdown', e => {
-  e.preventDefault(); shootBtn.setPointerCapture(e.pointerId);
+  e.preventDefault();
+  if (paused || state === 'title' || state === 'end' || state === 'shootout') return;
+  shootPointerId = e.pointerId;
+  try { shootBtn.setPointerCapture(e.pointerId); } catch {}
   shootBtn.classList.add('held'); beginAction(0);
 });
 shootBtn.addEventListener('pointerup', e => {
-  e.preventDefault(); shootBtn.classList.remove('held'); endAction(0);
-});
-shootBtn.addEventListener('pointercancel', () => {
+  e.preventDefault();
+  if (shootPointerId !== null && e.pointerId !== shootPointerId) return;
+  shootPointerId = null;
   shootBtn.classList.remove('held'); endAction(0);
 });
-let passHoldTimer = 0, passHeld = false, passHeldKind = 'pass', passHoldAim = [1, 0];
+shootBtn.addEventListener('pointercancel', e => {
+  if (shootPointerId !== null && e.pointerId !== shootPointerId) return;
+  shootPointerId = null;
+  shootBtn.classList.remove('held'); cancelShootCharge(0);
+});
 function bindTouchAction(btn, kickKind, defendKind) {
   btn.addEventListener('pointerdown', e => {
-    e.preventDefault(); btn.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    if (paused || state === 'title' || state === 'end' || state === 'shootout') return;
+    passPointerId = e.pointerId;
+    try { btn.setPointerCapture(e.pointerId); } catch {}
     btn.classList.add('held');
     if (state === 'setpiece' && setpiece && setpiece.side === 0) {
       act(0, kickKind, kickKind === 'through' ? 0.6 : 0.45);
@@ -344,7 +414,10 @@ function bindTouchAction(btn, kickKind, defendKind) {
     }
   });
   btn.addEventListener('pointerup', e => {
-    e.preventDefault(); btn.classList.remove('held');
+    e.preventDefault();
+    if (passPointerId !== null && e.pointerId !== passPointerId) return;
+    passPointerId = null;
+    btn.classList.remove('held');
     if (!passHeld || passHeldKind !== kickKind) return;
     passHeld = false;
     const p = ctrl[0];
@@ -353,7 +426,9 @@ function bindTouchAction(btn, kickKind, defendKind) {
       act(0, kickKind, holdPower(passHoldTimer), curve);
     }
   });
-  btn.addEventListener('pointercancel', () => {
+  btn.addEventListener('pointercancel', e => {
+    if (passPointerId !== null && e.pointerId !== passPointerId) return;
+    passPointerId = null;
     btn.classList.remove('held');
     if (passHeld && passHeldKind === kickKind) passHeld = false;
   });

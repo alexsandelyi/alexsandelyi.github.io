@@ -224,7 +224,10 @@ async function main() {
     return;
   }
   if (opt.help) { process.stdout.write(HELP); return; }
-  if (opt.restamp) { console.log('스탬프 갱신: ?v=' + restamp()); return; }
+  if (opt.restamp) {
+    console.log('스탬프 갱신: ?v=' + restamp());
+    if (!opt.selfTest) return;
+  }
   if (opt.selfTest) {
     // 각 파일이 독립 스크립트라 'use strict' 도 파일마다 있어야 한다.
     // 주석·빈 줄은 지시어 프롤로그를 깨지 않으므로 건너뛰고 첫 문장을 본다.
@@ -295,7 +298,8 @@ async function main() {
   const rows = combineRows(parts);
   console.log(`  경기 길이 ${rows[0].matchSec}초`);
   console.log(`  평균 step 호출 ${Math.round(rows.reduce((s, r) => s + r.avgSteps, 0) / rows.length)}`);
-  console.log('  경기당 세트피스 ' + Object.keys(rows[0].setpieces).map(type => {
+  const spTypes = [...new Set(rows.flatMap(r => Object.keys(r.setpieces)))].sort();
+  console.log('  경기당 세트피스 ' + spTypes.map(type => {
     const avg = rows.reduce((s, r) => s + (r.setpieces[type] || 0) / r.n, 0) / rows.length;
     return `${type}=${avg.toFixed(1)}`;
   }).join(' '));

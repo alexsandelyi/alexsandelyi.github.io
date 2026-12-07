@@ -135,7 +135,10 @@ function movePlayer(p, ax, ay, dt, maxSpeed = P_MAX) {
   if (p.actShoot > 0) p.actShoot -= dt;
   if (p.actPass > 0) p.actPass -= dt;
   if (p.actThrough > 0) p.actThrough -= dt;
-  if (p.shootHeld) p.shootCharge = Math.min(1, p.shootCharge + dt / 1.05);
+  if (p.shootHeld) {
+    if (ball.owner !== p) { p.shootHeld = false; p.shootCharge = 0; }
+    else p.shootCharge = Math.min(1, p.shootCharge + dt / 1.05);
+  }
   advancePose(p, dt);
 }
 

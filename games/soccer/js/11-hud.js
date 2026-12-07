@@ -90,7 +90,10 @@ function sfx(kind, amp = 0.7) {
 
 function syncMuteBtn() {
   const b = document.getElementById('btnMute');
-  if (b) b.textContent = sfxMuted ? '음소거' : '소리';
+  if (!b) return;
+  b.textContent = sfxMuted ? '음소거' : '소리';
+  b.setAttribute('aria-pressed', String(sfxMuted));
+  b.setAttribute('aria-label', sfxMuted ? '소리 켜기' : '소리 끄기');
 }
 
 // ── HUD·기록 ───────────────────────────────────────────────────────
@@ -121,6 +124,11 @@ function defaultSave() {
   };
 }
 
+function validRecord(r) {
+  return r && Number.isFinite(r.w) && Number.isFinite(r.d) &&
+    Number.isFinite(r.l) && Number.isFinite(r.bestGd) ? r : null;
+}
+
 function loadSaveData() {
   let data = null;
   try { data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch {}
@@ -130,21 +138,25 @@ function loadSaveData() {
   data.settings.matchSec = normalizeMatchSec(data.settings.matchSec);
   data.records = data.records || {};
   for (let i = 0; i < 3; i++) {
-    if (!hadV2 || !data.records[i]) {
+    let rec = hadV2 ? validRecord(data.records[i]) : null;
+    if (!rec) {
       try {
-        data.records[i] = JSON.parse(localStorage.getItem(OLD_KEY + '.rec' + i)) ||
-          emptyRecord();
-      } catch { data.records[i] = emptyRecord(); }
+        rec = validRecord(JSON.parse(localStorage.getItem(OLD_KEY + '.rec' + i)));
+      } catch {}
     }
+    data.records[i] = rec || emptyRecord();
   }
   try {
     if (!hadV2) {
-      const oldLevel = +localStorage.getItem(OLD_KEY + '.lvl');
-      const oldSec = +localStorage.getItem(OLD_KEY + '.matchSec');
-      if (Number.isInteger(oldLevel) && oldLevel >= 0 && oldLevel <= 2)
-        data.settings.level = oldLevel;
-      if ([180,360,600].includes(oldSec))
-        data.settings.matchSec = normalizeMatchSec(oldSec);
+      const rawOldLevel = localStorage.getItem(OLD_KEY + '.lvl');
+      if (rawOldLevel !== null && rawOldLevel !== '') {
+        const oldLevel = +rawOldLevel;
+        if (Number.isInteger(oldLevel) && oldLevel >= 0 && oldLevel <= 2)
+          data.settings.level = oldLevel;
+      }
+      const rawOldSec = localStorage.getItem(OLD_KEY + '.matchSec');
+      if (rawOldSec !== null && [180,360,600].includes(+rawOldSec))
+        data.settings.matchSec = normalizeMatchSec(+rawOldSec);
     }
   } catch {}
   return data;
@@ -178,7 +190,11 @@ function showBest() {
 }
 function selectLevel(n) {
   level = n;
-  for (const b of document.querySelectorAll('.lvl')) b.classList.toggle('sel', +b.dataset.lvl === n);
+  for (const b of document.querySelectorAll('.lvl')) {
+    const sel = +b.dataset.lvl === n;
+    b.classList.toggle('sel', sel);
+    b.setAttribute('aria-pressed', String(sel));
+  }
   saveGame();
   showBest();
 }
@@ -188,22 +204,99 @@ const HOWTO = isTouch
   ? '스틱으로 이동·조준, 3버튼은 공 소유 여부에 따라 바뀝니다.<br>공격: <span class="keys">땅볼</span>(낮은 패스) · <span class="keys">로빙</span>(띄우는 패스) · <span class="keys">슛</span> &nbsp;|&nbsp; 수비: <span class="keys">몸싸움</span> · <span class="keys">발차기</span> · <span class="keys">태클</span>'
   : '<span class="keys">방향키(↑↓←→)</span> 이동·조준 (3버튼 조작)<br>공 소유 시: <span class="keys">A</span> 낮은 패스(깔아 차기) · <span class="keys">S</span> 띄우는 패스 · <span class="keys">D</span> 슛 (길게 눌러 세기, 꺾어 커브)<br>공 없을 때: <span class="keys">A</span> 몸싸움 · <span class="keys">S</span> 발로 차기 · <span class="keys">D</span> 태클';
 
+function isMatchActive() {
+  return state === 'play' || state === 'setpiece' || state === 'goal' || state === 'halftime';
+}
+
+function syncPauseUi() {
+  const b = document.getElementById('btnPause');
+  if (!b) return;
+  b.hidden = !isMatchActive();
+  b.textContent = paused ? '계속' : '일시정지';
+  b.setAttribute('aria-pressed', String(paused));
+  b.setAttribute('aria-label', paused ? '경기 계속하기' : '경기 일시정지');
+}
+
+function pauseMatch() {
+  if (!isMatchActive() || paused) return;
+  paused = true;
+  clearInputState();
+  const ov = document.getElementById('overlay');
+  ov.querySelector('h1').textContent = solo ? '연습 일시정지' : '일시정지';
+  document.getElementById('howto').innerHTML = solo
+    ? '연습 중입니다. 계속하기를 누르거나 P 키로 복귀하세요.'
+    : '경기가 일시정지되었습니다. 계속하기를 누르거나 P/Esc 키로 복귀하세요.';
+  const resumeBtn = document.getElementById('btnResume');
+  if (resumeBtn) resumeBtn.hidden = false;
+  const lvlRow = document.getElementById('levelRow');
+  if (lvlRow) { lvlRow.style.display = ''; lvlRow.hidden = true; }
+  const btn1p = document.getElementById('btn1p');
+  btn1p.hidden = solo;
+  btn1p.textContent = '다시 시작';
+  const home = document.getElementById('btnHome');
+  home.hidden = false;
+  home.textContent = solo ? '연습 끝내기' : '처음으로';
+  const btnPrac = document.getElementById('btnPractice');
+  if (btnPrac) btnPrac.hidden = true;
+  document.getElementById('modeInfo').textContent = solo ? '' : matchSummaryText();
+  document.getElementById('best').textContent = '';
+  ov.classList.remove('hidden');
+  syncPauseUi();
+  if (!document.hidden && resumeBtn) resumeBtn.focus();
+}
+
+function resumeMatch() {
+  if (!paused) return;
+  paused = false;
+  document.getElementById('overlay').classList.add('hidden');
+  const resumeBtn = document.getElementById('btnResume');
+  if (resumeBtn) resumeBtn.hidden = true;
+  const lvlRow = document.getElementById('levelRow');
+  if (lvlRow) { lvlRow.style.display = ''; lvlRow.hidden = false; }
+  const btn1p = document.getElementById('btn1p');
+  if (btn1p) btn1p.hidden = false;
+  const btnPrac = document.getElementById('btnPractice');
+  if (btnPrac) btnPrac.hidden = false;
+  syncPauseUi();
+  if (typeof resetFrameClock === 'function') resetFrameClock();
+  try { canvas.focus({ preventScroll:true }); } catch {}
+}
+
+function togglePause() {
+  if (paused) resumeMatch();
+  else pauseMatch();
+}
+
 function showTitle() {
   state = 'title';
+  paused = false;
   solo = false; soloPlayer = null;      // 연습 모드는 제목 화면으로 나오면 꺼진다
+  clearInputState();
   const ov = document.getElementById('overlay');
   ov.querySelector('h1').textContent = '동네 축구 v1';
   document.getElementById('howto').innerHTML = HOWTO;
-  document.getElementById('btn1p').textContent = 'AI와 대전';
+  const resumeBtn = document.getElementById('btnResume');
+  if (resumeBtn) resumeBtn.hidden = true;
+  const lvlRow = document.getElementById('levelRow');
+  if (lvlRow) { lvlRow.style.display = ''; lvlRow.hidden = false; }
+  const btn1p = document.getElementById('btn1p');
+  btn1p.hidden = false; btn1p.textContent = 'AI와 대전';
   document.getElementById('btnHome').hidden = true;
+  const btnPrac = document.getElementById('btnPractice');
+  if (btnPrac) btnPrac.hidden = false;
   setConfigVisible(true);
   document.getElementById('modeInfo').textContent = '';
   ov.classList.remove('hidden');
   showBest();
+  syncPauseUi();
 }
 
 for (const b of document.querySelectorAll('.lvl'))
   b.addEventListener('click', () => selectLevel(+b.dataset.lvl));
+const resumeEl = document.getElementById('btnResume');
+if (resumeEl) resumeEl.addEventListener('click', resumeMatch);
+const pauseEl = document.getElementById('btnPause');
+if (pauseEl) pauseEl.addEventListener('click', togglePause);
 document.getElementById('btn1p').addEventListener('click', () => startMatch('1p', true));
 document.getElementById('btnHome').addEventListener('click', showTitle);
 // 화살표로 감싸 호출 시점에 찾는다 — startPractice 는 12-practice.js 에 있어
@@ -212,6 +305,14 @@ document.getElementById('btnPractice').addEventListener('click', () => startPrac
 const muteEl = document.getElementById('btnMute');
 if (muteEl) muteEl.addEventListener('click', () => {
   sfxMuted = !sfxMuted; syncMuteBtn(); saveGame();
+});
+addEventListener('keydown', e => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.code === 'KeyP' && isMatchActive()) {
+    e.preventDefault(); togglePause();
+  } else if (e.code === 'Escape' && !solo && isMatchActive()) {
+    e.preventDefault(); togglePause();
+  }
 });
 
 document.getElementById('howto').innerHTML = HOWTO;
@@ -226,8 +327,10 @@ selectedTeams[1] = 0;
 selectedFormation[0] = TEAM_DEFS[0].formation;
 selectedFormation[1] = TEAM_DEFS[0].formation;
 tacticOverride[0] = null;
-selectLevel(Math.min(2, Math.max(0, +settings.level || 1)));
+const savedLvl = Number.isInteger(+settings.level) ? +settings.level : 1;
+selectLevel(Math.min(2, Math.max(0, savedLvl)));
 MATCH_SEC = 1200; clock = MATCH_SEC / 2; half = 1; syncClock();
+syncPauseUi();
 
 resize();
 requestAnimationFrame(resize);        // 초기 flex/header 레이아웃이 확정된 뒤 한 번 보정

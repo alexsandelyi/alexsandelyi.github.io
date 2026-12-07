@@ -164,7 +164,7 @@ function drawPitch() {
     const bot = projectWorld3D(x, y, 0), top = projectWorld3D(x, y, 28);
     ctx.strokeStyle = '#F2F7F4'; ctx.lineWidth = 1.8 * view.dpr;
     ctx.beginPath(); ctx.moveTo(bot.x, bot.y); ctx.lineTo(top.x, top.y); ctx.stroke();
-    const wave = Math.sin(clock * 6 + x + y) * 2.5 * view.dpr;
+    const wave = reducedMotion ? 0 : Math.sin(clock * 6 + x + y) * 2.5 * view.dpr;
     ctx.fillStyle = x === 0 ? C.home : C.away;
     ctx.beginPath();
     ctx.moveTo(top.x, top.y);
@@ -220,6 +220,7 @@ function drawGoalFront(gx, backX) {
 
   // 3D 흰색 골포스트 + 크로스바 (외곽 어두운 테두리 + 밝은 금속 파이프)
   const postW = Math.max(3, 4.6 * view.dpr);
+  ctx.save();
   ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(14,26,18,.68)';
   ctx.lineWidth = postW + 2.4 * view.dpr;
@@ -232,6 +233,7 @@ function drawGoalFront(gx, backX) {
   strokeLine3D(gx, gy0, 0, gx, gy0, h);
   strokeLine3D(gx, gy1, 0, gx, gy1, h);
   strokeLine3D(gx, gy0, h, gx, gy1, h);
+  ctx.restore();
 }
 
 function drawBallShadow() {
@@ -260,7 +262,7 @@ function drawBall() {
 
   // 고속 슛·커브 잔상
   const bSp = Math.hypot(ball.vx, ball.vy);
-  if (!ball.owner && bSp > 240) {
+  if (!reducedMotion && !ball.owner && bSp > 240) {
     const tail = projectWorld3D(
       ball.x - ball.vx * 0.045, ball.y - ball.vy * 0.045,
       Math.max(0, ball.z - ball.vz * 0.045));
@@ -316,6 +318,7 @@ function drawBall() {
 }
 
 function drawPostHit() {
+  if (reducedMotion) return;
   const p = projectWorld3D(ball.postHitX, ball.postHitY, ball.postHitZ || 0);
   const t = 1 - ball.postHitT / 0.42;
   const rad = (10 + t * 30) * view.dpr;
@@ -350,23 +353,31 @@ function drawChargeGauge() {
   ctx.restore();
 }
 
-function drawMinimap() {
+function minimapRect() {
   const pad = 10 * view.dpr;
   const mw = Math.min(canvas.width * 0.38, 300 * view.dpr);
   const mh = mw * (FH / FW);
-  const mx = canvas.width - mw - pad, my = pad;
+  return { mx:canvas.width - mw - pad, my:pad, mw, mh, pad };
+}
+
+function drawMinimap() {
+  const { mx, my, mw, mh } = minimapRect();
   const sx = mw / FW, sy = mh / FH;
 
+  ctx.save();
   ctx.fillStyle = C.mapBg;
   ctx.fillRect(mx, my, mw, mh);
   ctx.strokeStyle = C.mapLine; ctx.lineWidth = 1.4 * view.dpr;
   ctx.strokeRect(mx + .5, my + .5, mw - 1, mh - 1);
   ctx.beginPath(); ctx.moveTo(mx + mw / 2, my); ctx.lineTo(mx + mw / 2, my + mh); ctx.stroke();
 
+  ctx.save();
+  ctx.beginPath(); ctx.rect(mx, my, mw, mh); ctx.clip();
   const sp = viewSpan();
   ctx.strokeStyle = 'rgba(247,251,248,.75)';
   ctx.lineWidth = 1.4 * view.dpr;
   ctx.strokeRect(mx + (cam.x - sp.x / 2) * sx, my + (cam.y - sp.y / 2) * sy, sp.x * sx, sp.y * sy);
+  ctx.restore();
 
   const r = Math.max(DRAW_PLAYER_MIN_PX * .12 * view.dpr, mw * 0.013);
   for (const side of [0, 1]) for (const p of teams[side]) {
@@ -381,9 +392,11 @@ function drawMinimap() {
   ctx.fillStyle = '#FFFFFF';
   const br = Math.max(DRAW_BALL_MIN_PX * .16 * view.dpr, r * .75);
   ctx.beginPath(); ctx.arc(mx + ball.x * sx, my + ball.y * sy, br, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }
 
 function drawGoalText() {
+  ctx.save();
   ctx.fillStyle = 'rgba(12,28,18,.44)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = lastScorer === 0 ? C.home : C.away;
@@ -393,15 +406,40 @@ function drawGoalText() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.strokeText('골!', canvas.width / 2, canvas.height / 2);
   ctx.fillText('골!', canvas.width / 2, canvas.height / 2);
+  ctx.restore();
 }
 
 function drawBannerText(text, color = C.ball) {
+  ctx.save();
   ctx.fillStyle = 'rgba(12,28,18,.46)';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = color;
   ctx.font = '700 ' + Math.round(Math.min(canvas.width, canvas.height) * 0.10) + 'px ' + bodyFont();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+  ctx.restore();
+}
+
+function drawTopPill(text, color, bg, topOffsetDp, minW) {
+  const dpr = view.dpr;
+  const h = 34 * dpr;
+  const { mx, my, mh, pad } = minimapRect();
+  ctx.save();
+  ctx.font = `700 ${14 * dpr}px ${bodyFont()}`;
+  const w = Math.min(canvas.width - pad * 2,
+    Math.max(minW * dpr, ctx.measureText(text).width + 28 * dpr));
+  let x = (canvas.width - w) / 2;
+  let y = topOffsetDp * dpr;
+  if (x + w > mx - pad && y < my + mh + pad) {
+    if (mx - pad * 2 >= w) x = mx - pad - w;
+    else y = my + mh + 8 * dpr + (topOffsetDp > 20 ? h + 6 * dpr : 0);
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x + w / 2, y + h / 2);
+  ctx.restore();
 }
 
 function drawSetpieceText() {
@@ -410,19 +448,10 @@ function drawSetpieceText() {
     throw:'스로인', goalkick:'골킥', corner:'코너킥',
     free:'프리킥', kickoff:'킥오프', penalty:'페널티킥'
   };
-  ctx.fillStyle = 'rgba(14,32,22,.78)';
-  ctx.fillRect(canvas.width / 2 - 90 * view.dpr, 12 * view.dpr, 180 * view.dpr, 34 * view.dpr);
-  ctx.fillStyle = setpiece.side === 0 ? C.home : C.away;
-  ctx.font = `700 ${14 * view.dpr}px ${bodyFont()}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(names[setpiece.type], canvas.width / 2, 29 * view.dpr);
+  drawTopPill(names[setpiece.type], setpiece.side === 0 ? C.home : C.away,
+    'rgba(14,32,22,.78)', 12, 140);
 }
 
 function drawNotice() {
-  ctx.fillStyle = 'rgba(14,32,22,.84)';
-  ctx.fillRect(canvas.width / 2 - 110 * view.dpr, 52 * view.dpr, 220 * view.dpr, 36 * view.dpr);
-  ctx.fillStyle = notice.color;
-  ctx.font = `700 ${15 * view.dpr}px ${bodyFont()}`;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(notice.text, canvas.width / 2, 70 * view.dpr);
+  drawTopPill(notice.text, notice.color, 'rgba(14,32,22,.84)', 52, 160);
 }

@@ -73,7 +73,7 @@ function readGameFiles() {
 function jsStamp() {
   const dir = path.join(path.dirname(GAME), 'js');
   const h = crypto.createHash('sha256');
-  for (const name of fs.readdirSync(dir).sort()) {
+  for (const name of fs.readdirSync(dir).filter(n => n.endsWith('.js')).sort()) {
     h.update(fs.readFileSync(path.join(dir, name)));
   }
   return h.digest('hex').slice(0, 8);
@@ -85,7 +85,7 @@ function stampIsFresh() {
   const want = jsStamp();
   const found = [...html.matchAll(/src="js\/[^"?]+\?v=([0-9a-f]+)"/g)]
     .map(m => m[1]);
-  return found.length > 0 && found.every(v => v === want);
+  return found.length === readGameFiles().length && found.every(v => v === want);
 }
 
 // 스탬프를 현재 js/ 값으로 다시 박는다.
@@ -131,13 +131,15 @@ function makeSandbox(rand) {
   };
   const makeEl = () => ({
     style: makeStyle(), dataset: {}, textContent: '', innerHTML: '', value: '',
+    hidden: false, disabled: false,
     // resize() 가 읽는 값. 가로 화면이라 경기장을 회전하지 않는다.
     clientWidth: 1280, clientHeight: 720, width: 1280, height: 720,
     classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
     addEventListener: noop, removeEventListener: noop,
+    setAttribute: noop, getAttribute: () => null, removeAttribute: noop,
     setPointerCapture: noop, releasePointerCapture: noop,
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 }),
-    appendChild: noop, focus: noop,
+    appendChild: noop, focus: noop, blur: noop, closest: () => null,
     querySelector: () => makeEl(),
     querySelectorAll: () => [],
     getContext: () => ctx2d
@@ -155,13 +157,21 @@ function makeSandbox(rand) {
     __rand: rand,
     document: {
       body: makeEl(),
+      hidden: false,
+      activeElement: null,
       getElementById: getEl,
       querySelector: () => makeEl(),
       querySelectorAll: () => [],
       addEventListener: noop,
+      removeEventListener: noop,
       createElement: makeEl
     },
-    window: { addEventListener: noop, devicePixelRatio: 1 },
+    window: {
+      addEventListener: noop,
+      removeEventListener: noop,
+      devicePixelRatio: 1,
+      visualViewport: { addEventListener: noop, removeEventListener: noop }
+    },
     addEventListener: noop,
     removeEventListener: noop,
     matchMedia: () => ({ matches: false, addEventListener: noop }),

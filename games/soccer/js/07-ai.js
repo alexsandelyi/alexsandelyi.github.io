@@ -156,7 +156,7 @@ function gkTarget(p) {
   p.gkClaim = false;
   if (ball.z > FOOT_H && !ball.owner) {
     const land = ballLanding();
-    if (land.t > 0.25 && inPenaltyArea(p.side, land.x, land.y)) {
+    if (land.t > 0.25 && inPenaltyArea(1 - p.side, land.x, land.y)) {
       const reach = SPEED_RUN * land.t * (0.70 + p.stats.keeping / 99 * 0.50);
       if (Math.hypot(land.x - p.x, land.y - p.y) < reach) {
         p.gkClaim = true;
@@ -276,10 +276,10 @@ function readHuman(i) {
   if (keys.ArrowUp) { sy -= 1; keyboard = true; }
   if (keys.ArrowDown) { sy += 1; keyboard = true; }
   if (stick.active) { sx += stick.dx; sy += stick.dy; }
-  // 화면 위로 밀면 상대 골문(필드 +x) 쪽. 회전 시 입력도 같이 돌려야 한다.
+  // 화면 좌표(가로: 오른쪽=+x/아래=+y, 세로 90° 회전: 오른쪽=+y/위=+x)를 그대로 월드 입력으로 변환한다.
   const inputMag = Math.min(1, Math.hypot(sx, sy));
   const base = view.rot ? { ax:-sy, ay:sx } : { ax:sx, ay:sy };
-  const v = { ax:base.ax * attackDir[i], ay:base.ay * attackDir[i] };
+  const v = { ax:base.ax, ay:base.ay };
   // 달리기 버튼 없이도 AI 추격 속도에 밀리지 않게 체력 한도 내 자연 가속한다.
   v.targetSpeed = inputMag <= .01 ? 0
     : keyboard ? SPEED_SPRINT : SPEED_SPRINT * inputMag;
@@ -293,10 +293,14 @@ function pickControlled(teamIdx) {
   const best = nearestToBall(side, null);
   if (!cur) { ctrl[teamIdx] = best; return; }
   if (ctrlLock[teamIdx] > 0) return;
-  if (cur.isGK) { ctrl[teamIdx] = best; return; }
+  if (cur.isGK) {
+    if (best !== cur && cur.shootHeld) { cur.shootHeld = false; cur.shootCharge = 0; }
+    ctrl[teamIdx] = best; return;
+  }
   const dCur = Math.hypot(ball.x - cur.x, ball.y - cur.y);
   const dBest = best ? Math.hypot(ball.x - best.x, ball.y - best.y) : Infinity;
   if (best && best !== cur && dBest < dCur - 90) {
+    if (cur.shootHeld) { cur.shootHeld = false; cur.shootCharge = 0; }
     ctrl[teamIdx] = best;
     // 바뀐 직후에는 잠깐 다시 안 바꾼다. 거리 90 의 히스테리시스만으로는
     // 달리는 도중 조작 대상이 넘어가는 것을 못 막는다 — 몰던 선수는 AI 가
@@ -311,17 +315,25 @@ function cycleControlled(teamIdx) {
     .sort((a, b) => Math.hypot(ball.x - a.x, ball.y - a.y) -
                     Math.hypot(ball.x - b.x, ball.y - b.y));
   if (!players.length) return;
-  const at = players.indexOf(ctrl[teamIdx]);
-  ctrl[teamIdx] = players[(at + 1 + players.length) % players.length];
+  const prev = ctrl[teamIdx];
+  const at = players.indexOf(prev);
+  const next = players[(at + 1 + players.length) % players.length];
+  if (prev && prev !== next && prev.shootHeld) { prev.shootHeld = false; prev.shootCharge = 0; }
+  ctrl[teamIdx] = next;
   ctrlLock[teamIdx] = 1.2;
+}
+
+function setBtnLabel(btn, label) {
+  if (btn.textContent !== label) btn.textContent = label;
 }
 
 function syncTouchActions() {
   const p = ctrl[0];
   const owns = !!(p && ball.owner === p);
-  passBtn.textContent = owns ? '땅볼' : '몸싸움';
-  lobBtn.textContent = owns ? '로빙' : '발차기';
-  shootBtn.textContent = owns ? '슛' : '태클';
+  const kickMode = owns || (state === 'setpiece' && setpiece && setpiece.side === 0);
+  setBtnLabel(passBtn, kickMode ? '땅볼' : '몸싸움');
+  setBtnLabel(lobBtn, kickMode ? '로빙' : '발차기');
+  setBtnLabel(shootBtn, kickMode ? '슛' : '태클');
   const passCharge = owns && passHeld ? holdPower(passHoldTimer) : 0;
   setCharge(passBtn, passHeldKind === 'pass' ? passCharge : 0);
   setCharge(lobBtn, passHeldKind === 'through' ? passCharge : 0);
@@ -329,5 +341,9 @@ function syncTouchActions() {
 }
 
 function setCharge(btn, v) {
-  btn.style.setProperty('--charge', v.toFixed(3));
+  const s = v.toFixed(3);
+  if (btn._lastCharge !== s) {
+    btn._lastCharge = s;
+    btn.style.setProperty('--charge', s);
+  }
 }
