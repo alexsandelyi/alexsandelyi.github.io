@@ -66,6 +66,7 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 | `music/` | 좌측 레일 일빵뮤직 아이콘(`#music`) 클릭 시 표시되는 FL Studio 자작곡 플레이어 틀 (`tracks.js` 연동) |
 | `room/` | 좌측 레일 둥근방 아이콘(`#room`) 클릭 시 표시되는 3D 파란 돌벽 둥근방(2D 아바타 걷기) 페이지 (`three.module.min.js` 포함) |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) — 함께 배포해야 한다 |
+| `assets/icons/` | 런처 좌측 레일·하단 탭바 에나멜 핀 WebP 아이콘 7개 (`game.webp`, `room.webp`, `petsdog.webp`, `music.webp`, `mv.webp`, `aimedia.webp`, `intro.webp`) — 함께 배포해야 한다 |
 | `assets/home/bigbang-spark.webp` | `home.html` 7갈래 코스믹 빅뱅 네온 플라즈마 배경 오버레이 WebP |
 | `assets/clickable-v2/` (2개: `game.webp`, `play.webp`) | `index.html` 이 상대경로로 참조 — 함께 배포해야 한다 |
 | `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp` | `index.html` 이 참조하는 축구 카드·한지 배경 WebP |
@@ -81,7 +82,7 @@ DNS 는 도메인 등록처에 걸어야 한다 (GitHub Pages 사용자 사이�
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. **번들이 재생성되면 여기서 복구한다** |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-nav-icons.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. **번들이 재생성되면 여기서 복구한다** |
 | `tools/vendor/react-18.3.1/` | `patch-launcher-optimize.js`가 번들에 주입하는 React/ReactDOM 18.3.1 production UMD 빌드 (MIT 라이선스) |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. gitignore |
 | `.nojekyll` | Jekyll 우회. 이게 없을 때 Pages 빌드가 실패한 이력이 있다 |
@@ -99,7 +100,7 @@ cp 일빵-런처-확정안.html index.html
 **원본은 외부 도구가 재생성한다.** 2026-07-30 작업 중에만 두 번 통째로 바뀌었다(한 번은 웹폰트 278개가 시스템 폰트로 교체됨). 그래서:
 
 - 손으로 쓴 코드를 번들 안에 넣으면 다음 재생성 때 사라진다. 새 기능은 `games/` 처럼 번들 밖에 독립 파일로 둔다.
-- 번들을 고쳐야 하면 `tools/patches/patch-*.js` 스크립트로 만들어 재적용 가능하게 한다. **재생성 후에는 순서대로 다시 돌린다** — `patch-hanji.js`(테마) → `patch-musicvideo.js`(뮤직비디오) → `patch-game-stack.js`(게임 2단) → `patch-slim.js`(미사용 섹션·Babel 제거) → 이후 메뉴 패치들 → `patch-launcher-optimize.js`(React production·인라인 아이콘·홈/소개 상단바 숨김·접근성) → `patch-seo.js`(`lang="ko"`·SEO 메타). 주요 패치는 `--check` 로 적용 여부를 알려준다.
+- 번들을 고쳐야 하면 `tools/patches/patch-*.js` 스크립트로 만들어 재적용 가능하게 한다. **재생성 후에는 순서대로 다시 돌린다** — `patch-hanji.js`(테마) → `patch-musicvideo.js`(뮤직비디오) → `patch-game-stack.js`(게임 2단) → `patch-slim.js`(미사용 섹션·Babel 제거) → 이후 메뉴 패치들 → `patch-launcher-optimize.js`(React production·인라인 아이콘·홈/소개 상단바 숨김·접근성) → `patch-nav-icons.js`(레일 이미지 아이콘 7종) → `patch-seo.js`(`lang="ko"`·SEO 메타). 주요 패치는 `--check` 로 적용 여부를 알려준다.
 
   `tools/patches/legacy/` 아래 `patch-fonts` `patch-gamelink` `patch-responsive` `patch-splash` 등은 초기 적용 후 현재 원본에 이미 들어 있거나 이후 패치로 대체되어 보관용으로 옮겨둔 것이다. **`patch-fonts` 만은 예외로 조건 없이 다시 쓴다** — 내용은 같지만 mtime 이 바뀐다.
 

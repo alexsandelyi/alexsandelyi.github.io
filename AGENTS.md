@@ -51,6 +51,7 @@
 | `music/` | 좌측 레일 일빵뮤직 아이콘(`#music`) 클릭 시 표시되는 FL Studio 자작곡 플레이어 틀 (`tracks.js` 연동) |
 | `room/` | 좌측 레일 둥근방 아이콘(`#room`) 클릭 시 표시되는 3D 파란 돌벽 둥근방(2D 아바타 걷기) 페이지 (`three.module.min.js` 포함) |
 | `assets/brand/logo.webp` | 런처 좌측 상단 일빵 브랜드 로고 (투명 배경 무손실 WebP) |
+| `assets/icons/` | 런처 좌측 레일·모바일 하단 탭바 에나멜 핀 WebP 아이콘 7개 (`game.webp`, `room.webp`, `petsdog.webp`, `music.webp`, `mv.webp`, `aimedia.webp`, `intro.webp`) |
 | `assets/home/bigbang-spark.webp` | `home.html` 7갈래 코스믹 빅뱅 네온 플라즈마 배경 오버레이 WebP |
 | `assets/clickable-v2/` | 현재 사용하는 클릭 글자 WebP 2개 (`game.webp`, `play.webp`) |
 | `assets/gameplay/soccer.webp` | 동네 축구 런처 카드 배경 이미지 |
@@ -66,7 +67,7 @@
 | `tools/sprite-src/` | 원본 일러스트와 방향·액션 프레임 소스. 저장소 밖 원본에 의존하지 않는다 |
 | `games/soccer/CLAUDE.md` | 축구 작업 지침. **밸런스 기준선 수치와 스프라이트 실패 기록이 여기에만 있다** — 지우면 복원 불가 |
 | `tools/` | 개발 도구. `soccer-sim.js` = 밸런스 측정, `sprite-gen.py` = 스프라이트 생성. 사이트 동작과 무관 |
-| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. 번들이 재생성되면 여기서 복구한다 |
+| `tools/patches/` | 번들 재적용 패치(`patch-slim.js`, `patch-musicvideo.js`, `patch-game-stack.js`, `patch-intro.js`, `patch-jigsaw.js`, `patch-brand-logo.js`, `patch-home-book.js`, `patch-round-room.js`, `patch-ai-media.js`, `patch-petsdog.js`, `patch-music.js`, `patch-launcher-optimize.js`, `patch-nav-icons.js`, `patch-seo.js` 등). 대체·완료된 초기 패치 9종은 `tools/patches/legacy/`에 보관. 번들이 재생성되면 여기서 복구한다 |
 | `tools/vendor/react-18.3.1/` | `patch-launcher-optimize.js`가 번들에 주입하는 React/ReactDOM 18.3.1 production UMD 빌드 (MIT 라이선스) |
 | `tmp/` | 번들 추출물·스크린샷 등 버려도 되는 작업물. Git 추적 제외 |
 | `.nojekyll` | GitHub Pages에 필요. 삭제 금지 |
@@ -111,7 +112,7 @@ Copy-Item -LiteralPath '.\일빵-런처-확정안.html' -Destination '.\index.ht
 ## 이미지와 글꼴
 
 - `index.html`은 이미지까지 완전히 자립형인 파일이 아니다.
-- `assets/brand/logo.webp`(런처 좌측 상단 브랜드 로고), `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
+- `assets/brand/logo.webp`(런처 좌측 상단 브랜드 로고), `assets/icons/*.webp`(좌측 레일·하단 탭바 아이콘 7종), `assets/clickable-v2/`의 WebP 2개(`game.webp`, `play.webp`)와
   `assets/gameplay/soccer.webp`, `assets/texture/hanji.webp`,
   `games/match3/menu/start_bg_match3.webp`, `games/match3/menu/hero_match3.webp`(런처 카드용, 배경+로고 합성),
   `games/jigsaw/menu/hero_jigsaw.webp`(직소 퍼즐 런처 카드용, 배경+영문 로고 합성)를 `index.html`과 함께 배포한다.
