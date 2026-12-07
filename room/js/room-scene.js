@@ -31,13 +31,24 @@ export function buildRoundRoom(scene) {
   scene.background = new THREE.Color(0x0b1936);
   scene.fog = new THREE.FogExp2(0x102756, 0.014);
 
+  const domeBaseY = WALL_HEIGHT - 0.05;
+  const apexY = domeBaseY + ROOM_RADIUS * DOME_SCALE_Y;
+  const roomCenterY = apexY * 0.5;
+
+  const roomPivot = new THREE.Group();
+  roomPivot.position.set(0, roomCenterY, 0);
+  const roomContent = new THREE.Group();
+  roomContent.position.set(0, -roomCenterY, 0);
+  roomPivot.add(roomContent);
+  scene.add(roomPivot);
+
   // Base atmospheric lighting
   const hemiLight = new THREE.HemisphereLight(0x8cb8ff, 0x162954, 1.15);
-  scene.add(hemiLight);
+  roomContent.add(hemiLight);
 
   const dirLight = new THREE.DirectionalLight(0xcfe4ff, 0.85);
   dirLight.position.set(10, 18, 9);
-  scene.add(dirLight);
+  roomContent.add(dirLight);
 
   // Stacked blue stone wall textures & main cylindrical wall
   const wallTex = createBlueStoneWallTextures();
@@ -53,7 +64,7 @@ export function buildRoundRoom(scene) {
   const wallGeo = new THREE.CylinderGeometry(ROOM_RADIUS, ROOM_RADIUS, WALL_HEIGHT, 64, 1, true);
   const wallMesh = new THREE.Mesh(wallGeo, wallMat);
   wallMesh.position.y = WALL_HEIGHT / 2;
-  scene.add(wallMesh);
+  roomContent.add(wallMesh);
 
   // Outer backing cylinder slightly larger so seams never leak sky
   const outerShellMat = new THREE.MeshStandardMaterial({
@@ -66,7 +77,7 @@ export function buildRoundRoom(scene) {
     outerShellMat
   );
   outerShell.position.y = WALL_HEIGHT / 2;
-  scene.add(outerShell);
+  roomContent.add(outerShell);
 
   // Solid blue stone material for architectural 3D masonry details
   const trimStoneMat = new THREE.MeshStandardMaterial({
@@ -86,13 +97,13 @@ export function buildRoundRoom(scene) {
   // Base stone plinth around interior bottom
   const plinthGeo = createRingProfileGeometry(13.62, 14.08, 0.55, 64);
   const plinthMesh = new THREE.Mesh(plinthGeo, deepStoneMat);
-  scene.add(plinthMesh);
+  roomContent.add(plinthMesh);
 
   // Top coping ledge crowning the circular stone wall
   const copingGeo = createRingProfileGeometry(13.48, 14.38, 0.5, 64);
   const copingMesh = new THREE.Mesh(copingGeo, trimStoneMat);
   copingMesh.position.y = WALL_HEIGHT - 0.35;
-  scene.add(copingMesh);
+  roomContent.add(copingMesh);
 
   // 12 stacked stone pilasters around the inner perimeter
   const pilasterCount = 12;
@@ -123,7 +134,7 @@ export function buildRoundRoom(scene) {
     cap.position.y = WALL_HEIGHT - 0.42;
     group.add(cap);
 
-    scene.add(group);
+    roomContent.add(group);
     pilasterData.push({ angle, px, pz });
   }
 
@@ -164,7 +175,7 @@ export function buildRoundRoom(scene) {
   }
   accentMesh.instanceMatrix.needsUpdate = true;
   if (accentMesh.instanceColor) accentMesh.instanceColor.needsUpdate = true;
-  scene.add(accentMesh);
+  roomContent.add(accentMesh);
 
   // Circular flagstone floor
   const floorTex = createStoneFloorTextures();
@@ -180,7 +191,7 @@ export function buildRoundRoom(scene) {
   const floorMesh = new THREE.Mesh(floorGeo, floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.position.y = 0;
-  scene.add(floorMesh);
+  roomContent.add(floorMesh);
 
   // Subtle low center stone ring inlay
   const centerRingGeo = new THREE.RingGeometry(2.05, 2.32, 48);
@@ -192,7 +203,7 @@ export function buildRoundRoom(scene) {
   const centerRing = new THREE.Mesh(centerRingGeo, centerRingMat);
   centerRing.rotation.x = -Math.PI / 2;
   centerRing.position.y = 0.008;
-  scene.add(centerRing);
+  roomContent.add(centerRing);
 
   // Warm wall lanterns mounted on 6 alternating pilasters
   const ironMat = new THREE.MeshStandardMaterial({
@@ -237,11 +248,11 @@ export function buildRoundRoom(scene) {
     base.position.y = -0.18;
     lanternGroup.add(base);
 
-    scene.add(lanternGroup);
+    roomContent.add(lanternGroup);
 
     const light = new THREE.PointLight(0xffcb7d, 5.2, 13.5, 1.7);
     light.position.set(Math.sin(p.angle) * 12.8, 3.4, Math.cos(p.angle) * 12.8);
-    scene.add(light);
+    roomContent.add(light);
 
     lanterns.push({
       light,
@@ -252,8 +263,6 @@ export function buildRoundRoom(scene) {
   }
 
   // Enclosed hemispherical stacked blue stone dome ceiling
-  const domeBaseY = WALL_HEIGHT - 0.05;
-  const apexY = domeBaseY + ROOM_RADIUS * DOME_SCALE_Y;
   const domeTex = createBlueStoneDomeTextures();
   const domeMat = new THREE.MeshStandardMaterial({
     map: domeTex.map,
@@ -268,7 +277,7 @@ export function buildRoundRoom(scene) {
   const domeMesh = new THREE.Mesh(domeGeo, domeMat);
   domeMesh.position.y = domeBaseY;
   domeMesh.scale.set(1, DOME_SCALE_Y, 1);
-  scene.add(domeMesh);
+  roomContent.add(domeMesh);
 
   // 12 curved stone arch ribs rising from pilasters to the apex crown ring
   const ribRadius = ROOM_RADIUS - 0.24;
@@ -285,7 +294,7 @@ export function buildRoundRoom(scene) {
     const curve = new THREE.CatmullRomCurve3(pts);
     const ribGeo = new THREE.TubeGeometry(curve, 24, 0.24, 8, false);
     const ribMesh = new THREE.Mesh(ribGeo, trimStoneMat);
-    scene.add(ribMesh);
+    roomContent.add(ribMesh);
   }
 
   // Central stone crown ring & enclosed glowing apex medallion
@@ -293,13 +302,13 @@ export function buildRoundRoom(scene) {
   const outerCrown = new THREE.Mesh(outerCrownGeo, deepStoneMat);
   outerCrown.rotation.x = Math.PI / 2;
   outerCrown.position.y = apexY - 0.38;
-  scene.add(outerCrown);
+  roomContent.add(outerCrown);
 
   const innerCrownGeo = new THREE.TorusGeometry(1.75, 0.12, 12, 40);
   const innerCrown = new THREE.Mesh(innerCrownGeo, trimStoneMat);
   innerCrown.rotation.x = Math.PI / 2;
   innerCrown.position.y = apexY - 0.32;
-  scene.add(innerCrown);
+  roomContent.add(innerCrown);
 
   const ceilingGlowTex = createCeilingGlowTexture();
   const ceilingDiscGeo = new THREE.CircleGeometry(2.65, 48);
@@ -314,11 +323,17 @@ export function buildRoundRoom(scene) {
   const ceilingDisc = new THREE.Mesh(ceilingDiscGeo, ceilingDiscMat);
   ceilingDisc.rotation.x = Math.PI / 2;
   ceilingDisc.position.y = apexY - 0.22;
-  scene.add(ceilingDisc);
+  roomContent.add(ceilingDisc);
 
   const apexLight = new THREE.PointLight(0xdceeff, 14, 34, 1.25);
   apexLight.position.set(0, apexY - 1.2, 0);
-  scene.add(apexLight);
+  roomContent.add(apexLight);
+
+  function setFlipProgress(progress) {
+    const p = Math.max(0, Math.min(1, progress));
+    roomPivot.rotation.z = Math.PI * p;
+    roomPivot.position.y = roomCenterY * (1 - p);
+  }
 
   function update(time) {
     for (const l of lanterns) {
@@ -331,5 +346,5 @@ export function buildRoundRoom(scene) {
     ceilingDiscMat.emissiveIntensity = 1.15 + apexPulse * 0.05;
   }
 
-  return { lanterns, update };
+  return { lanterns, update, setFlipProgress, pivot: roomPivot, roomCenterY, domeBaseY, apexY };
 }

@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.min.js';
-import { buildRoundRoom, ROOM_RADIUS, WALK_RADIUS } from './room-scene.js';
+import { buildRoundRoom, DOME_SCALE_Y, ROOM_RADIUS, WALK_RADIUS } from './room-scene.js';
 import { AVATAR_PRESETS, buildAvatarSpriteSheet } from './avatar-sprites.js';
 import { AvatarEntity } from './avatar.js';
 
@@ -7,8 +7,14 @@ const STORAGE_KEY = 'ilb_round_room_profile_v1';
 const WALK_SPEED = 4.6;
 const CAM_MIN_PITCH = -0.58;
 const CAM_MAX_PITCH = 0.82;
+const INVERT_CAM_MIN_PITCH = -0.92;
+const INVERT_CAM_MAX_PITCH = 1.02;
 const CAM_MIN_DIST = 3.6;
 const CAM_MAX_DIST = 10.0;
+
+const INVERT_TRIGGER_SECONDS = 120;
+const INVERT_FLIP_DURATION = 2.6;
+const INVERT_RESTORE_CHARS = 100;
 
 const ANON_ADJECTIVES = ['파란', '조용한', '산책하는', '달빛', '별빛', '작은', '느긋한', '맑은'];
 const ANON_NOUNS = ['돌멩이', '나그네', '여행자', '고양이', '별똥별', '산들바람', '탐험가', '친구'];
@@ -55,6 +61,7 @@ function clamp(v, lo, hi) {
 const canvas = document.getElementById('stage');
 const hudEl = document.getElementById('hud');
 const hudNickEl = document.getElementById('hud-nickname');
+const hudTimerEl = document.getElementById('hud-timer');
 const hudHintEl = document.getElementById('hud-hint');
 const btnMenu = document.getElementById('btn-menu');
 const loadingOverlay = document.getElementById('loading-overlay');
@@ -66,6 +73,12 @@ const btnExitRoom = document.getElementById('btn-exit-room');
 const presetGrid = document.getElementById('preset-grid');
 const entryForm = document.getElementById('entry-form');
 const nicknameInput = document.getElementById('nickname-input');
+const invertChatEl = document.getElementById('invert-chat');
+const chatCounterEl = document.getElementById('chat-counter');
+const chatProgressFillEl = document.getElementById('chat-progress-fill');
+const chatMessagesEl = document.getElementById('chat-messages');
+const chatForm = document.getElementById('chat-form');
+const chatInput = document.getElementById('chat-input');
 
 // Renderer & Scene setup
 const renderer = new THREE.WebGLRenderer({
@@ -159,6 +172,12 @@ let isMenuOpen = false;
 let isWheelHeld = false;
 let hasWalked = false;
 let simTime = 0;
+let roomElapsed = 0;
+let hasInvertedThisEntry = false;
+let inversionPhase = 'normal'; // 'normal' | 'flipping-in' | 'inverted' | 'flipping-out'
+let flipProgress = 0;
+const flipStartPos = { x: 0, z: 0 };
+let chatSentChars = 0;
 
 let camYaw = 0; // camera positioned at +Z looking toward -Z (behind avatar facing Math.PI)
 let camPitch = 0.42;
@@ -172,6 +191,7 @@ const debugInput = { x: 0, y: 0, active: false };
 const activeTouches = new Map();
 const twoFinger = { active: false, midX: 0, midY: 0, dist: 0 };
 const singleTouch = { pointerId: null, startX: 0, startY: 0, startTime: 0, draggingMove: false };
+const dragOrbit = { active: false, pointerId: null, lastX: 0, lastY: 0 };
 let suppressSingleTouch = false;
 let touchTarget = null;
 const raycaster = new THREE.Raycaster();
@@ -223,6 +243,97 @@ function exitRoomPointerLock() {
   }
 }
 
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function isInversionActive() {
+  return inversionPhase !== 'normal';
+}
+
+function formatCountdown(seconds) {
+  const total = Math.max(0, Math.ceil(seconds));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function updateTimerUI() {
+  if (!hudTimerEl) return;
+  const show = !hasInvertedThisEntry && inversionPhase === 'normal';
+  hudTimerEl.classList.toggle('hidden', !show);
+  if (!show) {
+    hudTimerEl.classList.remove('is-soon');
+    return;
+  }
+  const remaining = Math.max(0, INVERT_TRIGGER_SECONDS - roomElapsed);
+  const text = formatCountdown(remaining);
+  if (hudTimerEl.textContent !== text) {
+    hudTimerEl.textContent = text;
+  }
+  hudTimerEl.classList.toggle('is-soon', remaining > 0 && remaining <= 10);
+}
+
+function updateChatCounterUI() {
+  const shown = Math.min(chatSentChars, INVERT_RESTORE_CHARS);
+  if (chatCounterEl) {
+    chatCounterEl.textContent = `${shown} / ${INVERT_RESTORE_CHARS}자`;
+  }
+  if (chatProgressFillEl) {
+    chatProgressFillEl.style.width = `${(shown / INVERT_RESTORE_CHARS) * 100}%`;
+  }
+}
+
+function showInvertChat(visible) {
+  if (!invertChatEl) return;
+  invertChatEl.classList.toggle('hidden', !visible);
+  invertChatEl.setAttribute('aria-hidden', visible ? 'false' : 'true');
+}
+
+function resetInversionState() {
+  roomElapsed = 0;
+  hasInvertedThisEntry = false;
+  inversionPhase = 'normal';
+  flipProgress = 0;
+  chatSentChars = 0;
+  room.setFlipProgress(0);
+  player.floatFactor = 0;
+  document.body.classList.remove('is-inverted', 'is-dragging');
+  dragOrbit.active = false;
+  dragOrbit.pointerId = null;
+  showInvertChat(false);
+  if (chatMessagesEl) chatMessagesEl.textContent = '';
+  if (chatInput) chatInput.value = '';
+  updateChatCounterUI();
+  updateTimerUI();
+}
+
+function startInversion() {
+  if (!isEntered || hasInvertedThisEntry || inversionPhase !== 'normal') return;
+  hasInvertedThisEntry = true;
+  inversionPhase = 'flipping-in';
+  flipProgress = 0;
+  flipStartPos.x = player.position.x;
+  flipStartPos.z = player.position.z;
+  chatSentChars = 0;
+  if (chatMessagesEl) chatMessagesEl.textContent = '';
+  if (chatInput) chatInput.value = '';
+  updateChatCounterUI();
+  updateTimerUI();
+  clearInputs();
+  document.body.classList.remove('is-playing');
+  document.body.classList.add('is-inverted');
+  exitRoomPointerLock();
+  showInvertChat(true);
+}
+
+function startRestoreFlip() {
+  if (inversionPhase !== 'inverted' && inversionPhase !== 'flipping-in') return;
+  inversionPhase = 'flipping-out';
+  showInvertChat(false);
+  if (chatInput) chatInput.blur();
+}
+
 function clearInputs() {
   keys.clear();
   isWheelHeld = false;
@@ -231,6 +342,9 @@ function clearInputs() {
   twoFinger.active = false;
   singleTouch.pointerId = null;
   singleTouch.draggingMove = false;
+  dragOrbit.active = false;
+  dragOrbit.pointerId = null;
+  document.body.classList.remove('is-dragging');
   suppressSingleTouch = false;
   touchTarget = null;
   touchRingMesh.visible = false;
@@ -240,6 +354,9 @@ function returnToEntry() {
   isEntered = false;
   isMenuOpen = false;
   clearInputs();
+  resetInversionState();
+  player.position.set(0, 0, 2.5);
+  player.facingAngle = Math.PI;
   document.body.classList.remove('is-playing');
   exitRoomPointerLock();
   pauseOverlay.classList.add('hidden');
@@ -262,8 +379,13 @@ function resumeRoom() {
   if (!isEntered) return;
   isMenuOpen = false;
   pauseOverlay.classList.add('hidden');
-  document.body.classList.add('is-playing');
-  requestRoomPointerLock();
+  if (isInversionActive()) {
+    document.body.classList.remove('is-playing');
+    document.body.classList.add('is-inverted');
+  } else {
+    document.body.classList.add('is-playing');
+    requestRoomPointerLock();
+  }
 }
 
 function enterRoom(customNickname, customPresetId) {
@@ -278,6 +400,10 @@ function enterRoom(customNickname, customPresetId) {
   player.setNickname(finalNick);
   hudNickEl.textContent = finalNick;
   saveProfile(selectedPresetId, finalNick);
+
+  resetInversionState();
+  player.position.set(0, 0, 2.5);
+  player.facingAngle = Math.PI;
 
   isEntered = true;
   isMenuOpen = false;
@@ -294,6 +420,36 @@ entryForm.addEventListener('submit', (e) => {
   e.preventDefault();
   enterRoom();
 });
+
+if (chatForm) {
+  chatForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!isEntered || isMenuOpen) return;
+    if (inversionPhase !== 'inverted' && inversionPhase !== 'flipping-in') return;
+    const text = (chatInput?.value || '').trim();
+    if (!text) return;
+
+    const item = document.createElement('div');
+    item.className = 'chat-msg';
+    const nickSpan = document.createElement('span');
+    nickSpan.className = 'chat-msg-nick';
+    nickSpan.textContent = currentNickname || '익명';
+    const textSpan = document.createElement('span');
+    textSpan.className = 'chat-msg-text';
+    textSpan.textContent = text;
+    item.append(nickSpan, textSpan);
+    chatMessagesEl.appendChild(item);
+    chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+
+    chatSentChars += Array.from(text).length;
+    chatInput.value = '';
+    updateChatCounterUI();
+
+    if (chatSentChars >= INVERT_RESTORE_CHARS) {
+      startRestoreFlip();
+    }
+  });
+}
 
 btnMenu.addEventListener('click', () => {
   openPauseMenu();
@@ -316,9 +472,13 @@ document.addEventListener('pointerlockchange', () => {
     if (isEntered) {
       isMenuOpen = false;
       pauseOverlay.classList.add('hidden');
-      document.body.classList.add('is-playing');
+      if (isInversionActive()) {
+        exitRoomPointerLock();
+      } else {
+        document.body.classList.add('is-playing');
+      }
     }
-  } else if (isEntered && !isMenuOpen && isDesktopPointer()) {
+  } else if (isEntered && !isMenuOpen && !isInversionActive() && isDesktopPointer()) {
     openPauseMenu();
   }
 });
@@ -375,7 +535,7 @@ canvas.addEventListener('auxclick', (e) => {
 
 // Pointer-locked 360 mouse look
 document.addEventListener('mousemove', (e) => {
-  if (!isEntered || isMenuOpen || !isPointerLocked()) return;
+  if (!isEntered || isMenuOpen || isInversionActive() || !isPointerLocked()) return;
   const dx = clamp(e.movementX || 0, -120, 120);
   const dy = clamp(e.movementY || 0, -120, 120);
   applyMouseLookDelta(dx, dy);
@@ -433,10 +593,25 @@ function getTwoFingerMetrics() {
   };
 }
 
-// Mouse click locks pointer if unlocked; touch 1-finger move + 2-finger camera orbit & pinch zoom
+// Mouse click locks pointer if unlocked (or drag-orbits when inverted); touch 1-finger move + 2-finger camera orbit & pinch zoom
 canvas.addEventListener('pointerdown', (e) => {
   if (!isEntered || isMenuOpen) return;
   if (e.pointerType === 'mouse') {
+    if (isInversionActive()) {
+      if (e.button === 0 || e.button === 1 || e.button === 2) {
+        dragOrbit.active = true;
+        dragOrbit.pointerId = e.pointerId;
+        dragOrbit.lastX = e.clientX;
+        dragOrbit.lastY = e.clientY;
+        document.body.classList.add('is-dragging');
+        try {
+          canvas.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore capture error in synthetic tests
+        }
+      }
+      return;
+    }
     if (e.button === 1) {
       e.preventDefault();
       isWheelHeld = true;
@@ -458,17 +633,26 @@ canvas.addEventListener('pointerdown', (e) => {
     suppressSingleTouch = true;
     singleTouch.pointerId = null;
     singleTouch.draggingMove = false;
+    dragOrbit.active = false;
+    dragOrbit.pointerId = null;
     touchTarget = null;
     const m = getTwoFingerMetrics();
     twoFinger.midX = m.midX;
     twoFinger.midY = m.midY;
     twoFinger.dist = m.dist;
   } else if (activeTouches.size === 1 && !suppressSingleTouch) {
-    singleTouch.pointerId = e.pointerId;
-    singleTouch.startX = e.clientX;
-    singleTouch.startY = e.clientY;
-    singleTouch.startTime = performance.now();
-    singleTouch.draggingMove = false;
+    if (isInversionActive()) {
+      dragOrbit.active = true;
+      dragOrbit.pointerId = e.pointerId;
+      dragOrbit.lastX = e.clientX;
+      dragOrbit.lastY = e.clientY;
+    } else {
+      singleTouch.pointerId = e.pointerId;
+      singleTouch.startX = e.clientX;
+      singleTouch.startY = e.clientY;
+      singleTouch.startTime = performance.now();
+      singleTouch.draggingMove = false;
+    }
   }
 });
 
@@ -476,6 +660,17 @@ canvas.addEventListener('pointermove', (e) => {
   if (!isEntered || isMenuOpen) return;
 
   if (e.pointerType === 'mouse') {
+    if (isInversionActive()) {
+      if (dragOrbit.active && dragOrbit.pointerId === e.pointerId) {
+        const dx = clamp(e.clientX - dragOrbit.lastX, -80, 80);
+        const dy = clamp(e.clientY - dragOrbit.lastY, -80, 80);
+        dragOrbit.lastX = e.clientX;
+        dragOrbit.lastY = e.clientY;
+        camYaw -= dx * 0.0052;
+        camPitch = clamp(camPitch + dy * 0.0042, INVERT_CAM_MIN_PITCH, INVERT_CAM_MAX_PITCH);
+      }
+      return;
+    }
     if (isPointerLocked()) return;
     if (!hoverOrbit.active) {
       hoverOrbit.active = true;
@@ -510,14 +705,28 @@ canvas.addEventListener('pointermove', (e) => {
       const dx = m.midX - twoFinger.midX;
       const dy = m.midY - twoFinger.midY;
       const dDist = m.dist - twoFinger.dist;
+      const minPitch = isInversionActive() ? INVERT_CAM_MIN_PITCH : CAM_MIN_PITCH;
+      const maxPitch = isInversionActive() ? INVERT_CAM_MAX_PITCH : CAM_MAX_PITCH;
       camYaw -= dx * 0.0065;
-      camPitch = clamp(camPitch + dy * 0.0055, CAM_MIN_PITCH, CAM_MAX_PITCH);
+      camPitch = clamp(camPitch + dy * 0.0055, minPitch, maxPitch);
       camDist = clamp(camDist - dDist * 0.018, CAM_MIN_DIST, CAM_MAX_DIST);
     }
     twoFinger.active = true;
     twoFinger.midX = m.midX;
     twoFinger.midY = m.midY;
     twoFinger.dist = m.dist;
+    return;
+  }
+
+  if (isInversionActive()) {
+    if (!suppressSingleTouch && dragOrbit.active && dragOrbit.pointerId === e.pointerId) {
+      const dx = clamp(e.clientX - dragOrbit.lastX, -80, 80);
+      const dy = clamp(e.clientY - dragOrbit.lastY, -80, 80);
+      dragOrbit.lastX = e.clientX;
+      dragOrbit.lastY = e.clientY;
+      camYaw -= dx * 0.0065;
+      camPitch = clamp(camPitch + dy * 0.0055, INVERT_CAM_MIN_PITCH, INVERT_CAM_MAX_PITCH);
+    }
     return;
   }
 
@@ -535,10 +744,15 @@ canvas.addEventListener('pointerleave', () => {
   resetHoverOrbit();
 });
 
-function releaseTouch(e) {
+function releasePointer(e) {
+  if (e.pointerId === dragOrbit.pointerId) {
+    dragOrbit.active = false;
+    dragOrbit.pointerId = null;
+    document.body.classList.remove('is-dragging');
+  }
   if (e.pointerType === 'mouse') return;
   const wasSingle = !suppressSingleTouch && activeTouches.size === 1 && e.pointerId === singleTouch.pointerId;
-  if (wasSingle && e.type === 'pointerup') {
+  if (wasSingle && e.type === 'pointerup' && !isInversionActive()) {
     touchTarget = screenToFloorTarget(e.clientX, e.clientY);
   }
   if (e.pointerId === singleTouch.pointerId) {
@@ -553,8 +767,15 @@ function releaseTouch(e) {
     suppressSingleTouch = false;
   }
 }
-canvas.addEventListener('pointerup', releaseTouch);
-canvas.addEventListener('pointercancel', releaseTouch);
+canvas.addEventListener('pointerup', releasePointer);
+canvas.addEventListener('pointercancel', releasePointer);
+window.addEventListener('pointerup', (e) => {
+  if (e.pointerId === dragOrbit.pointerId) {
+    dragOrbit.active = false;
+    dragOrbit.pointerId = null;
+    document.body.classList.remove('is-dragging');
+  }
+});
 
 canvas.addEventListener('wheel', (e) => {
   if (!isEntered || isMenuOpen) return;
@@ -593,80 +814,95 @@ function step(rawDt) {
 
   if (isEntered) {
     if (!isMenuOpen) {
-      // Q/E keyboard orbit + cursor edge-zone 360° turn
+      if (inversionPhase === 'normal') {
+        roomElapsed += dt;
+        updateTimerUI();
+        if (!hasInvertedThisEntry && roomElapsed >= INVERT_TRIGGER_SECONDS) {
+          startInversion();
+        }
+      } else if (inversionPhase === 'flipping-in') {
+        flipProgress = Math.min(1, flipProgress + dt / INVERT_FLIP_DURATION);
+        const eased = easeInOutCubic(flipProgress);
+        room.setFlipProgress(eased);
+        player.floatFactor = eased;
+        player.position.x = flipStartPos.x * (1 - eased);
+        player.position.z = flipStartPos.z * (1 - eased);
+        player.position.y = 0;
+        if (flipProgress >= 1) {
+          inversionPhase = 'inverted';
+          player.position.set(0, 0, 0);
+        }
+      } else if (inversionPhase === 'inverted') {
+        room.setFlipProgress(1);
+        player.floatFactor = 1;
+        player.position.set(0, 0, 0);
+      } else if (inversionPhase === 'flipping-out') {
+        flipProgress = Math.max(0, flipProgress - dt / INVERT_FLIP_DURATION);
+        const eased = easeInOutCubic(flipProgress);
+        room.setFlipProgress(eased);
+        player.floatFactor = eased;
+        player.position.y = 0;
+        if (flipProgress <= 0) {
+          inversionPhase = 'normal';
+          room.setFlipProgress(0);
+          player.floatFactor = 0;
+          camPitch = clamp(camPitch, CAM_MIN_PITCH, CAM_MAX_PITCH);
+          document.body.classList.remove('is-inverted', 'is-dragging');
+          dragOrbit.active = false;
+          dragOrbit.pointerId = null;
+          if (isDesktopPointer() && !isMenuOpen) {
+            document.body.classList.add('is-playing');
+          }
+        }
+      }
+
+      // Q/E keyboard orbit + cursor edge-zone 360° turn (edge-zone only in normal mode)
       if (keys.has('KeyQ')) camYaw += 1.9 * dt;
       if (keys.has('KeyE')) camYaw -= 1.9 * dt;
-      if (hoverOrbit.edgeSpeed !== 0) {
+      if (!isInversionActive() && hoverOrbit.edgeSpeed !== 0) {
         camYaw += hoverOrbit.edgeSpeed * 1.65 * dt;
         if (!isWheelHeld) {
           player.facingAngle = camYaw + Math.PI;
         }
       }
 
-      const inp = readMovementInput();
-      const mag = Math.hypot(inp.x, inp.y);
+      if (inversionPhase === 'normal') {
+        const inp = readMovementInput();
+        const mag = Math.hypot(inp.x, inp.y);
 
-      // W/S (forward/backward) and A/D (crab-walk left/right) along avatar body axes; touchTarget walks to tapped point
-      if (mag > 0.06) {
-        touchTarget = null;
-        if (!hasWalked) {
-          hasWalked = true;
-          hudHintEl.classList.add('faded');
-        }
-        const bodyFwdX = Math.sin(player.facingAngle);
-        const bodyFwdZ = Math.cos(player.facingAngle);
-        const bodyRightX = -Math.cos(player.facingAngle);
-        const bodyRightZ = Math.sin(player.facingAngle);
-
-        const fwdAmt = -inp.y;
-        const strafeAmt = inp.x;
-        const moveX = bodyFwdX * fwdAmt + bodyRightX * strafeAmt;
-        const moveZ = bodyFwdZ * fwdAmt + bodyRightZ * strafeAmt;
-        const moveLen = Math.hypot(moveX, moveZ) || 1;
-        const dirX = moveX / moveLen;
-        const dirZ = moveZ / moveLen;
-
-        const isBackpedal = fwdAmt < -0.15 && Math.abs(fwdAmt) >= Math.abs(strafeAmt);
-        const isPureStrafe = Math.abs(fwdAmt) <= 0.15 && Math.abs(strafeAmt) > 0.15;
-        const moveSpeed = isBackpedal
-          ? WALK_SPEED * 0.85
-          : isPureStrafe
-            ? WALK_SPEED * 0.9
-            : WALK_SPEED;
-        const stepDist = moveSpeed * Math.min(1, mag) * dt;
-
-        player.position.x += dirX * stepDist;
-        player.position.z += dirZ * stepDist;
-
-        // Circular wall collision clamp -> smooth wall sliding
-        const radial = Math.hypot(player.position.x, player.position.z);
-        if (radial > WALK_RADIUS) {
-          const s = WALK_RADIUS / radial;
-          player.position.x *= s;
-          player.position.z *= s;
-        }
-
-        player.walkDir = isBackpedal ? -1 : 1;
-        player.isMoving = true;
-        player.speed = moveSpeed * Math.min(1, mag);
-      } else if (touchTarget) {
-        if (!hasWalked) {
-          hasWalked = true;
-          hudHintEl.classList.add('faded');
-        }
-        const dx = touchTarget.x - player.position.x;
-        const dz = touchTarget.z - player.position.z;
-        const dist = Math.hypot(dx, dz);
-        if (dist <= 0.16) {
+        // W/S (forward/backward) and A/D (crab-walk left/right) along avatar body axes; touchTarget walks to tapped point
+        if (mag > 0.06) {
           touchTarget = null;
-          player.walkDir = 1;
-          player.isMoving = false;
-          player.speed = 0;
-        } else {
-          const stepDist = Math.min(dist, WALK_SPEED * dt);
-          player.position.x += (dx / dist) * stepDist;
-          player.position.z += (dz / dist) * stepDist;
+          if (!hasWalked) {
+            hasWalked = true;
+            hudHintEl.classList.add('faded');
+          }
+          const bodyFwdX = Math.sin(player.facingAngle);
+          const bodyFwdZ = Math.cos(player.facingAngle);
+          const bodyRightX = -Math.cos(player.facingAngle);
+          const bodyRightZ = Math.sin(player.facingAngle);
 
+          const fwdAmt = -inp.y;
+          const strafeAmt = inp.x;
+          const moveX = bodyFwdX * fwdAmt + bodyRightX * strafeAmt;
+          const moveZ = bodyFwdZ * fwdAmt + bodyRightZ * strafeAmt;
+          const moveLen = Math.hypot(moveX, moveZ) || 1;
+          const dirX = moveX / moveLen;
+          const dirZ = moveZ / moveLen;
+
+          const isBackpedal = fwdAmt < -0.15 && Math.abs(fwdAmt) >= Math.abs(strafeAmt);
+          const isPureStrafe = Math.abs(fwdAmt) <= 0.15 && Math.abs(strafeAmt) > 0.15;
+          const moveSpeed = isBackpedal
+            ? WALK_SPEED * 0.85
+            : isPureStrafe
+              ? WALK_SPEED * 0.9
+              : WALK_SPEED;
+          const stepDist = moveSpeed * Math.min(1, mag) * dt;
+
+          player.position.x += dirX * stepDist;
+          player.position.z += dirZ * stepDist;
+
+          // Circular wall collision clamp -> smooth wall sliding
           const radial = Math.hypot(player.position.x, player.position.z);
           if (radial > WALK_RADIUS) {
             const s = WALK_RADIUS / radial;
@@ -674,13 +910,47 @@ function step(rawDt) {
             player.position.z *= s;
           }
 
-          const targetYaw = Math.atan2(dx, dz);
-          player.facingAngle += wrapAngleDiff(targetYaw, player.facingAngle) * Math.min(1, dt * 14);
-          player.walkDir = 1;
+          player.walkDir = isBackpedal ? -1 : 1;
           player.isMoving = true;
-          player.speed = WALK_SPEED;
+          player.speed = moveSpeed * Math.min(1, mag);
+        } else if (touchTarget) {
+          if (!hasWalked) {
+            hasWalked = true;
+            hudHintEl.classList.add('faded');
+          }
+          const dx = touchTarget.x - player.position.x;
+          const dz = touchTarget.z - player.position.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist <= 0.16) {
+            touchTarget = null;
+            player.walkDir = 1;
+            player.isMoving = false;
+            player.speed = 0;
+          } else {
+            const stepDist = Math.min(dist, WALK_SPEED * dt);
+            player.position.x += (dx / dist) * stepDist;
+            player.position.z += (dz / dist) * stepDist;
+
+            const radial = Math.hypot(player.position.x, player.position.z);
+            if (radial > WALK_RADIUS) {
+              const s = WALK_RADIUS / radial;
+              player.position.x *= s;
+              player.position.z *= s;
+            }
+
+            const targetYaw = Math.atan2(dx, dz);
+            player.facingAngle += wrapAngleDiff(targetYaw, player.facingAngle) * Math.min(1, dt * 14);
+            player.walkDir = 1;
+            player.isMoving = true;
+            player.speed = WALK_SPEED;
+          }
+        } else {
+          player.walkDir = 1;
+          player.isMoving = false;
+          player.speed = 0;
         }
       } else {
+        touchTarget = null;
         player.walkDir = 1;
         player.isMoving = false;
         player.speed = 0;
@@ -691,7 +961,7 @@ function step(rawDt) {
       player.speed = 0;
     }
 
-    if (touchTarget && !isMenuOpen) {
+    if (touchTarget && !isMenuOpen && inversionPhase === 'normal') {
       touchRingMesh.visible = true;
       touchRingMesh.position.set(touchTarget.x, 0.025, touchTarget.z);
       const pulse = 1 + Math.sin(simTime * 5.2) * 0.14;
@@ -700,9 +970,12 @@ function step(rawDt) {
       touchRingMesh.visible = false;
     }
 
-    // 3rd-person follow camera inside room boundary (supports looking up at the dome ceiling)
+    // 3rd-person follow camera inside room boundary (supports looking up at dome or orbiting inverted room)
+    const flipEased = easeInOutCubic(flipProgress);
     const horizDist = Math.cos(camPitch) * camDist;
-    const vertHeight = Math.max(0.75, 1.35 + Math.sin(camPitch) * camDist);
+    const normalVertHeight = Math.max(0.75, 1.35 + Math.sin(camPitch) * camDist);
+    const invertedVertHeight = clamp(0.95 + Math.sin(camPitch) * camDist, -5.2, 8.6);
+    const vertHeight = normalVertHeight * (1 - flipEased) + invertedVertHeight * flipEased;
 
     camTargetPos.set(
       player.position.x + Math.sin(camYaw) * horizDist,
@@ -711,7 +984,16 @@ function step(rawDt) {
     );
 
     const camRadial = Math.hypot(camTargetPos.x, camTargetPos.z);
-    const maxCamRadial = ROOM_RADIUS - 0.75;
+    const maxCylRadial = ROOM_RADIUS - 0.75;
+    let maxCamRadial = maxCylRadial;
+    const invertedDomeRimY = room.roomCenterY - room.domeBaseY;
+    if (flipEased > 0 && vertHeight < invertedDomeRimY) {
+      const yRel = invertedDomeRimY - vertHeight;
+      const domeInnerRadius = Math.sqrt(
+        Math.max(1.2, ROOM_RADIUS * ROOM_RADIUS - (yRel / DOME_SCALE_Y) ** 2)
+      ) - 0.75;
+      maxCamRadial = maxCylRadial * (1 - flipEased) + Math.min(maxCylRadial, domeInnerRadius) * flipEased;
+    }
     if (camRadial > maxCamRadial) {
       const s = maxCamRadial / camRadial;
       camTargetPos.x *= s;
@@ -723,7 +1005,8 @@ function step(rawDt) {
     camera.position.copy(camCurrentPos);
 
     const lookUp = Math.max(0, -camPitch);
-    const targetY = 1.25 + Math.tan(lookUp) * camDist * 0.85;
+    const normalLookY = 1.25 + Math.tan(lookUp) * camDist * 0.85;
+    const targetY = normalLookY * (1 - flipEased) + 0.95 * flipEased;
     camLookAt.set(player.position.x, targetY, player.position.z);
     camera.lookAt(camLookAt);
   } else {
@@ -771,10 +1054,21 @@ window.__roomDebug = {
     camYaw = yaw;
   },
   setCameraPitch(pitch) {
-    camPitch = clamp(pitch, CAM_MIN_PITCH, CAM_MAX_PITCH);
+    const minP = isInversionActive() ? INVERT_CAM_MIN_PITCH : CAM_MIN_PITCH;
+    const maxP = isInversionActive() ? INVERT_CAM_MAX_PITCH : CAM_MAX_PITCH;
+    camPitch = clamp(pitch, minP, maxP);
   },
   enterRoom(nick = '테스터', presetId = 'blue-cloak') {
     enterRoom(nick, presetId);
+  },
+  triggerInvert() {
+    startInversion();
+  },
+  advanceElapsed(seconds = 0) {
+    if (isEntered && !isMenuOpen && inversionPhase === 'normal') {
+      roomElapsed += seconds;
+      updateTimerUI();
+    }
   },
   getState() {
     return {
@@ -782,6 +1076,17 @@ window.__roomDebug = {
       isMenuOpen,
       isWheelHeld,
       isPlayingCursorHidden: document.body.classList.contains('is-playing'),
+      roomElapsed,
+      timerText: hudTimerEl ? hudTimerEl.textContent : null,
+      timerVisible: hudTimerEl ? !hudTimerEl.classList.contains('hidden') : false,
+      inversionPhase,
+      flipProgress,
+      hasInvertedThisEntry,
+      chatSentChars,
+      chatVisible: invertChatEl ? !invertChatEl.classList.contains('hidden') : false,
+      roomRotationZ: room.pivot.rotation.z,
+      roomPivotY: room.pivot.position.y,
+      floatFactor: player.floatFactor,
       presetId: player.presetId,
       nickname: player.nickname,
       position: {

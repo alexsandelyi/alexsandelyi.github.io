@@ -30,6 +30,7 @@ export class AvatarEntity {
     this.nickname = nickname;
     this.currentView = 'front';
     this.currentCol = 0;
+    this.floatFactor = 0;
 
     // Grounded soft shadow disc
     const shadowGeo = new THREE.CircleGeometry(0.52, 24);
@@ -147,24 +148,37 @@ export class AvatarEntity {
     }
 
     let col = 0;
+    const f = Math.max(0, Math.min(1, this.floatFactor));
     if (this.isMoving) {
       const rate = this.walkDir < 0 ? 7.8 : 9.5;
       this.walkPhase += dt * rate * this.walkDir;
       const stepCycle = Math.abs(Math.floor(this.walkPhase / Math.PI)) % 2;
       col = stepCycle === 0 ? 1 : 2;
       const hop = Math.abs(Math.sin(this.walkPhase)) * 0.085;
-      this.spriteMesh.position.y = hop;
+      const floatBob = f > 0.001 ? Math.sin(this.idleTime * 2.1) * 0.14 * f : 0;
+      this.spriteMesh.position.y = hop + floatBob;
       this.spriteMesh.rotation.z = Math.sin(this.walkPhase) * 0.04;
       this.spriteMesh.scale.set(1, 1, 1);
+      this.tagMesh.position.y = 1.98 + floatBob;
       const shadowScale = 1 - hop * 1.4;
       this.shadowMesh.scale.set(shadowScale, shadowScale, 1);
     } else {
       this.idleTime += dt;
-      this.spriteMesh.position.y = 0;
-      this.spriteMesh.rotation.z = 0;
+      const floatBob = f > 0.001 ? Math.sin(this.idleTime * 2.1) * 0.14 * f : 0;
+      this.spriteMesh.position.y = floatBob;
+      this.spriteMesh.rotation.z = f > 0.001 ? Math.sin(this.idleTime * 1.35) * 0.045 * f : 0;
       const breath = 1 + Math.sin(this.idleTime * 2.6) * 0.015;
       this.spriteMesh.scale.set(1, breath, 1);
+      this.tagMesh.position.y = 1.98 + floatBob;
       this.shadowMesh.scale.set(1, 1, 1);
+    }
+
+    if (f > 0.001) {
+      this.shadowMesh.material.opacity = Math.max(0, 1 - f);
+      this.shadowMesh.visible = f < 0.98;
+    } else {
+      this.shadowMesh.visible = true;
+      this.shadowMesh.material.opacity = 1;
     }
 
     this.currentCol = col;

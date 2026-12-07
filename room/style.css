@@ -33,6 +33,18 @@ html, body {
   }
 }
 
+body.is-inverted #stage {
+  cursor: grab;
+}
+
+body.is-inverted.is-dragging #stage {
+  cursor: grabbing;
+}
+
+body.is-inverted #hud-hint {
+  display: none;
+}
+
 .hidden {
   display: none !important;
 }
@@ -137,6 +149,20 @@ html, body {
   border-left: 1px solid rgba(148, 163, 184, 0.35);
   color: #93c5fd;
   font-weight: 700;
+}
+
+.hud-timer {
+  padding-left: 8px;
+  border-left: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e0f2fe;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.hud-timer.is-soon {
+  color: #fde68a;
 }
 
 .hud-btn {
@@ -445,9 +471,194 @@ html, body {
   color: #ffffff;
 }
 
+/* Inverted-Room Chat Panel */
+.invert-chat {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  z-index: 16;
+  width: min(370px, calc(100vw - 36px));
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(11, 25, 56, 0.84);
+  border: 1px solid rgba(147, 197, 253, 0.34);
+  box-shadow: 0 18px 46px rgba(3, 8, 22, 0.58);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: grid;
+  gap: 10px;
+  animation: entryFadeIn 0.22s ease-out;
+}
+
+.invert-chat-head {
+  display: grid;
+  gap: 6px;
+}
+
+.invert-chat-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.invert-chat-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.chat-counter {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(37, 99, 235, 0.32);
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.chat-progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(147, 197, 253, 0.18);
+  overflow: hidden;
+}
+
+.chat-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #60a5fa, #38bdf8);
+  transition: width 0.2s ease;
+}
+
+.invert-chat-sub {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #bfdbfe;
+}
+
+.chat-messages {
+  max-height: 132px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.chat-messages:empty {
+  display: none;
+}
+
+.chat-msg {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(20, 44, 96, 0.65);
+  border: 1px solid rgba(147, 197, 253, 0.18);
+  font-size: 12.5px;
+  line-height: 1.4;
+  word-break: break-word;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chat-msg-nick {
+  color: #93c5fd;
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.chat-msg-text {
+  color: #f1f5f9;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  background: rgba(8, 20, 48, 0.82);
+  color: #f8fafc;
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.chat-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+}
+
+.chat-send-btn {
+  padding: 9px 14px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter 0.16s ease, transform 0.12s ease;
+}
+
+.chat-send-btn:hover {
+  filter: brightness(1.08);
+}
+
+.chat-send-btn:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 767px) {
+  .invert-chat {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    padding: 12px;
+    gap: 8px;
+  }
+  .chat-messages {
+    max-height: 92px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hud-badge {
+    max-width: calc(100% - 70px);
+    padding: 7px 11px;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .hud-nickname {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 112px;
+  }
+  .hud-btn {
+    flex-shrink: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .loading-spinner,
-  .entry-overlay {
+  .entry-overlay,
+  .invert-chat {
     animation: none;
   }
 }

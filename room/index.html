@@ -21,6 +21,7 @@
         <span class="hud-dot"></span>
         <span class="hud-room-name">둥근방</span>
         <span id="hud-nickname" class="hud-nickname">익명</span>
+        <span id="hud-timer" class="hud-timer" aria-label="방 반전까지 남은 시간">02:00</span>
       </div>
       <button id="btn-menu" type="button" class="hud-btn">메뉴</button>
     </div>
@@ -30,6 +31,32 @@
       <span class="hint-mobile">터치 이동 · 두 손가락 시점 회전·줌</span>
     </div>
   </div>
+
+  <!-- Inverted-Room Chat Panel (appears after 2-minute flip; cumulative 100 chars restores room) -->
+  <section id="invert-chat" class="invert-chat hidden" aria-label="거꾸로 된 방 채팅" aria-hidden="true">
+    <div class="invert-chat-head">
+      <div class="invert-chat-title-row">
+        <span class="invert-chat-title">거꾸로 된 방 채팅</span>
+        <span id="chat-counter" class="chat-counter">0 / 100자</span>
+      </div>
+      <div class="chat-progress-track" aria-hidden="true">
+        <div id="chat-progress-fill" class="chat-progress-fill"></div>
+      </div>
+      <p class="invert-chat-sub">드래그로 시점 회전 · 휠/핀치 줌 · 누적 100글자 전송 시 원래대로 복귀</p>
+    </div>
+    <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+    <form id="chat-form" class="chat-form">
+      <input
+        id="chat-input"
+        class="chat-input"
+        type="text"
+        maxlength="200"
+        autocomplete="off"
+        placeholder="채팅을 입력해 주세요 (누적 100자)"
+      >
+      <button id="chat-send" type="submit" class="chat-send-btn">전송</button>
+    </form>
+  </section>
 
   <!-- ESC Pause / Exit Overlay -->
   <div id="pause-overlay" class="pause-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
