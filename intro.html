@@ -154,50 +154,6 @@
   }
   .colophon b{color:var(--ink);letter-spacing:.16em;}
 
-  /* ── Top Micro Bar on Page 02 ── */
-  .page-top-nav{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:12px;
-    padding-bottom:1rem;
-    margin-bottom:clamp(1.4rem,3.2vw,2.2rem);
-    border-bottom:1px solid var(--edge);
-    font-family:var(--font-sans);
-    font-size:.76rem;
-    color:var(--dim);
-  }
-  .back-link{
-    appearance:none;
-    border:0;
-    background:transparent;
-    color:var(--dim);
-    font-family:var(--font-sans);
-    font-size:.78rem;
-    letter-spacing:.04em;
-    cursor:pointer;
-    display:inline-flex;
-    align-items:center;
-    gap:6px;
-    padding:6px 2px;
-    transition:color .18s ease,transform .18s ease;
-  }
-  .back-link:hover{
-    color:var(--accent);
-    transform:translateX(-2px);
-  }
-  .back-link:focus-visible{
-    outline:2px solid var(--accent);
-    outline-offset:3px;
-    border-radius:4px;
-  }
-  .page-counter{
-    font-family:var(--font-mono);
-    font-size:.72rem;
-    letter-spacing:.16em;
-    color:var(--dim);
-  }
-
   /* ── 4-Pillar Editorial Spec Grid ── */
   .pillars{
     display:grid;
@@ -664,7 +620,6 @@
 
   @media (prefers-reduced-motion:reduce){
     .page,
-    .back-link,
     .mode-tab,
     .copy-btn,
     .nav-btn,
@@ -729,11 +684,6 @@
 
     <!-- ==================== PAGE 02 : Global_History AI 구축 프롬프트 ==================== -->
     <article class="page page--archive" data-page="2" data-title="일빵 — 세계사 1차 사료 아카이브 프롬프트" aria-label="2쪽: Global_History AI 구축 프롬프트">
-      <div class="page-top-nav">
-        <button type="button" class="back-link" data-goto="1">← 01 · 일빵 소개로 돌아가기</button>
-        <span class="page-counter">PAGE 02 / 02</span>
-      </div>
-
       <span class="folio">AI에게 맡기는 역사 아카이브 설계도 <span class="folio-num" aria-label="2쪽">02</span></span>
 
       <svg class="emblem" viewBox="0 0 60 36" aria-hidden="true">
