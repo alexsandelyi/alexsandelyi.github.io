@@ -1,11 +1,22 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Match 3 플레이</title>
 <link rel="icon" href="data:,"><style>html,body,#embed-match3{margin:0;width:100%;height:100%;overflow:hidden;background:#153927}#embed-match3 table,canvas{width:100%!important;height:100%!important}canvas{display:block;touch-action:none}textarea{display:none}</style>
-</head><body><div id="embed-match3"></div><script src="match3/match3.nocache.js"></script><script>
+</head><body><div id="embed-match3"></div><script src="match3/match3.nocache.js?v=6"></script><script>
 (() => {
   // The GWT runtime creates a second iframe inside this page. Relay its
-  // lifecycle messages to web.js, and forward pause commands back to it.
+  // lifecycle messages to web.js, and forward pause/spring commands back to it.
   const source = 'ilbbang-match3';
+  const isDesktopMode = () =>
+    typeof window.matchMedia === 'function'
+      ? window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches
+      : true;
+  const isSpaceKey = event => event.code === 'Space' || event.key === ' ';
+  let spaceHeld = false;
+  const dispatchSpring = mode => {
+    if (typeof window.setMatch3SpringKey === 'function') {
+      window.setMatch3SpringKey(mode);
+    }
+  };
   const relay = data => {
     let targetOrigin = '*';
     try { targetOrigin = window.parent.location.origin || '*'; } catch (ignored) {}
@@ -16,7 +27,27 @@
     relay(event.data);
   });
   window.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !event.repeat) relay({ source, type: 'escape' });
+    if (event.key === 'Escape' && !event.repeat) {
+      relay({ source, type: 'escape' });
+      return;
+    }
+    if (!isDesktopMode() || !isSpaceKey(event) || event.ctrlKey || event.altKey || event.metaKey) return;
+    event.preventDefault();
+    if (!event.repeat) {
+      spaceHeld = true;
+      dispatchSpring('down');
+    }
+  });
+  window.addEventListener('keyup', event => {
+    if (!isSpaceKey(event) || !spaceHeld) return;
+    spaceHeld = false;
+    event.preventDefault();
+    dispatchSpring('up');
+  });
+  window.addEventListener('blur', () => {
+    if (!spaceHeld) return;
+    spaceHeld = false;
+    dispatchSpring('cancel');
   });
   window.setMatch3Paused = value => {
     const moduleWindow = document.getElementById('match3')?.contentWindow;
